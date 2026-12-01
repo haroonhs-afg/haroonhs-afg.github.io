@@ -71,7 +71,7 @@
     background-attachment:fixed;
     background-repeat:no-repeat;
   }
-  .wrap{max-width:560px;margin:0 auto;padding:28px 18px 40px}
+  .wrap{max-width:560px;margin:0 auto;padding:28px 18px 96px}
   /* Profile */
   .profile{text-align:center;padding:10px 0 6px}
   .avatar{
@@ -466,6 +466,98 @@
   }
   .chat-input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .chat-input::placeholder{color:var(--ink-soft)}
+  /* In-app chat — separate WhatsApp & Telegram channels; name + message written
+     here are sent to Haroon's email, nothing opens WhatsApp or Telegram */
+  .appchat{
+    background:var(--surface);border:1px solid var(--line);border-radius:18px;
+    box-shadow:var(--shadow);overflow:hidden;text-align:right;
+  }
+  .appchat-head{padding:16px 18px 12px;text-align:center}
+  .appchat-head h3{margin:0;font-size:21px;font-weight:700;line-height:1.5;font-family:var(--font-display)}
+  .appchat-head p{margin:4px 0 0;color:var(--ink-soft);font-size:14.5px;line-height:1.7}
+  .chat-tabs{display:flex;gap:8px;padding:0 14px 12px}
+  .chat-tab{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:8px;
+    min-height:50px;border-radius:12px;border:1.5px solid var(--line);
+    background:var(--surface-2);color:var(--ink);cursor:pointer;
+    font-family:inherit;font-size:16px;font-weight:700;padding:8px 6px;
+  }
+  .chat-tab svg{width:22px;height:22px;fill:currentColor;flex:0 0 auto}
+  .chat-tab small{display:block;font-size:11.5px;font-weight:600;color:var(--ink-soft);line-height:1.3}
+  .chat-tab .tab-txt{text-align:right;line-height:1.35}
+  .chat-tab[aria-selected="true"]{color:#fff;border-color:transparent}
+  .chat-tab.wa[aria-selected="true"]{background:var(--wa-biz)}
+  .chat-tab.tg[aria-selected="true"]{background:var(--tg)}
+  .chat-tab[aria-selected="true"] small{color:rgba(255,255,255,.85)}
+  .chat-tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .chat-callrow{display:flex;gap:8px;padding:0 14px 12px}
+  .chat-callrow[hidden]{display:none}
+  .call-btn{
+    flex:1;display:flex;align-items:center;justify-content:center;gap:7px;
+    min-height:48px;border-radius:12px;text-decoration:none;color:#fff;
+    font-size:15.5px;font-weight:700;padding:8px 6px;text-align:center;line-height:1.4;
+  }
+  .call-btn svg{width:20px;height:20px;fill:currentColor;flex:0 0 auto}
+  .call-btn.wa-call{background:var(--wa)}
+  .call-btn.tel-call{background:var(--brand)}
+  .call-btn.tg-call{background:var(--tg)}
+  .call-btn:active{transform:scale(.99)}
+  .chat-window{
+    margin:0 14px;border:1px solid var(--line);border-radius:14px;
+    background:var(--surface-2);display:flex;flex-direction:column;overflow:hidden;
+  }
+  .chat-status{
+    display:flex;align-items:center;gap:8px;padding:9px 14px;
+    background:var(--surface);border-bottom:1px solid var(--line);
+    font-size:13.5px;font-weight:700;
+  }
+  .chat-status .dot{width:9px;height:9px;border-radius:50%;background:#22c55e;flex:0 0 auto;box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+  .chat-status span{color:var(--ink-soft);font-weight:500}
+  .chat-msgs{
+    padding:14px 12px;display:flex;flex-direction:column;gap:8px;
+    min-height:190px;max-height:320px;overflow-y:auto;
+  }
+  .bubble{
+    max-width:82%;padding:9px 13px 7px;border-radius:16px;font-size:15.5px;line-height:1.65;
+    overflow-wrap:anywhere;white-space:pre-wrap;
+  }
+  .bubble .btime{display:block;font-size:11px;margin-top:2px;opacity:.65;font-family:var(--font-latin);direction:ltr;text-align:left}
+  .bubble.them{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-right-radius:4px}
+  .bubble.me{align-self:flex-end;color:#fff;border-bottom-left-radius:4px}
+  .bubble.me.wa{background:var(--wa-biz)} .bubble.me.tg{background:var(--tg)}
+  .chat-quick{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px 10px}
+  .chip{
+    border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:999px;padding:6px 13px;font-family:inherit;font-size:13.5px;font-weight:600;cursor:pointer;min-height:38px;
+  }
+  .chip:active{transform:scale(.98)}
+  .chat-form{padding:0 14px 6px}
+  .chat-name{
+    width:100%;min-height:50px;margin-bottom:8px;
+    border:1px solid var(--line);border-radius:12px;background:var(--surface-2);
+    color:var(--ink);font-family:inherit;font-size:16px;line-height:1.6;
+    padding:10px 12px;text-align:right;
+  }
+  .chat-name:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+  .chat-name::placeholder{color:var(--ink-soft)}
+  .chat-form-row{display:flex;gap:8px;align-items:flex-end}
+  .chat-form .chat-input{min-height:52px;max-height:110px;flex:1}
+  .send-btn{
+    flex:0 0 auto;width:52px;height:52px;border-radius:50%;border:0;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;color:#fff;
+  }
+  .send-btn svg{width:24px;height:24px;fill:currentColor;transform:scaleX(-1)}
+  .send-btn.wa{background:var(--wa-biz)} .send-btn.tg{background:var(--tg)}
+  .send-btn:active{transform:scale(.96)}
+  .chat-note{font-size:13px;color:var(--ink-soft);text-align:center;margin:2px 0 0;padding:0 14px 16px;line-height:1.7}
+  .chat-fab{
+    position:fixed;bottom:18px;inset-inline-start:18px;z-index:50;
+    display:flex;align-items:center;gap:8px;text-decoration:none;
+    background:var(--brand);color:#fff;font-family:inherit;font-size:15.5px;font-weight:700;
+    border-radius:999px;padding:13px 20px 13px 16px;box-shadow:0 10px 26px rgba(10,60,44,.35);
+  }
+  .chat-fab svg{width:22px;height:22px;fill:currentColor}
+  .chat-fab:active{transform:scale(.97)}
 </style>
 </head>
 <body>
@@ -564,18 +656,60 @@
     </div>
   </section>
 
-  <!-- Chat -->
-  <section aria-labelledby="h-chat">
-    <h2 id="h-chat">چټ</h2>
-    <div class="chat-card">
-      <span class="ic wa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5s.8 1.9.8 2c.1.1.1.3 0 .5-.3.6-.6.8-.4 1.1.7 1.2 1.6 2 2.8 2.6.3.2.5.1.7-.1l.9-1c.2-.3.4-.2.7-.1l2 .9c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2Z"/></svg></span>
-      <h3>ژوندۍ چټ</h3>
-      <p>پوښتنه لرې؟ خپل پیغام دلته ولیکه او په واټساپ یې راولیږه — یا لاندې تڼۍ کېکاږه او مستقیم چټ پیل کړه.</p>
-      <textarea class="chat-input" id="chatMsg" rows="3" placeholder="خپل پیغام دلته ولیکه…"></textarea>
-      <button class="btn wa-btn wa-biz-btn" type="button" id="chatSend">پیغام ولېږه — چټ پیل کړه</button>
-      <a class="btn ghost" href="https://t.me/+93702856538" target="_blank" rel="noopener">په ټیلیګرام چټ وکړه</a>
+  <!-- Chat — inside the app: separate WhatsApp / Telegram channels; the visitor
+       writes name + message here and it is sent to Haroon's email -->
+  <section aria-labelledby="h-chat" id="chatSection">
+    <h2 id="h-chat">چټ — په اپ کې دننه اړیکه</h2>
+    <div class="appchat">
+      <div class="appchat-head">
+        <h3>له هارون سره دلته په اپ کې خبرې وکړه</h3>
+        <p>لومړی لاره وټاکه — بېل واټساپ، بېل ټیلیګرام. بیا خپل نوم او پیغام ولیکه؛ پیغام به مستقیم زما ایمیل ته راشي.</p>
+      </div>
+
+      <div class="chat-tabs" role="tablist" aria-label="د اړیکې لاره وټاکه">
+        <button class="chat-tab wa" type="button" role="tab" id="tabWa" aria-selected="true" data-channel="wa">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5s.8 1.9.8 2c.1.1.1.3 0 .5-.3.6-.6.8-.4 1.1.7 1.2 1.6 2 2.8 2.6.3.2.5.1.7-.1l.9-1c.2-.3.4-.2.7-.1l2 .9c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2Z"/></svg>
+          <span class="tab-txt">واټساپ<small dir="ltr">0700 204 637</small></span>
+        </button>
+        <button class="chat-tab tg" type="button" role="tab" id="tabTg" aria-selected="false" data-channel="tg">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6 18.8 19c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-.9.5l.3-4.6L18 6.9c.4-.3-.1-.5-.6-.2L7.2 13.2 2.7 11.8c-1-.3-1-1 .2-1.4l17.5-6.7c.8-.3 1.6.2 1.5.9Z"/></svg>
+          <span class="tab-txt">ټیلیګرام<small dir="ltr">0702 856 538</small></span>
+        </button>
+      </div>
+
+      <!-- Call row — changes with the selected channel -->
+      <div class="chat-callrow" id="callRowWa">
+        <a class="call-btn wa-call" href="https://wa.me/93700204637" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>په واټساپ زنګ ووهه</a>
+        <a class="call-btn tel-call" href="tel:+93700204637"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>مستقیم زنګ — <span class="num">0700204637</span></a>
+      </div>
+      <div class="chat-callrow" id="callRowTg" hidden>
+        <a class="call-btn tg-call" href="https://t.me/+93702856538" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>په ټیلیګرام زنګ ووهه</a>
+        <a class="call-btn tel-call" href="tel:+93702856538"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1l-2.3 2.2Z"/></svg>مستقیم زنګ — <span class="num">0702856538</span></a>
+      </div>
+
+      <!-- Chat window -->
+      <div class="chat-window">
+        <div class="chat-status"><span id="chatStatusName">هارون — واټساپ چټ</span><span>· پیغام ایمیل ته لېږل کیږي</span></div>
+        <div class="chat-msgs" id="chatMsgs" aria-live="polite"></div>
+        <div class="chat-quick" id="chatQuick">
+          <button class="chip" type="button">سلام، پوښتنه لرم</button>
+          <button class="chip" type="button">Surfshark VPN غواړم</button>
+          <button class="chip" type="button">CapCut Pro غواړم</button>
+          <button class="chip" type="button">د ټیک ټاک اکاونټ غواړم</button>
+        </div>
+        <form class="chat-form" id="chatForm">
+          <input class="chat-name" id="chatName" type="text" autocomplete="name" placeholder="ستا نوم…" aria-label="ستا نوم" />
+          <div class="chat-form-row">
+            <textarea class="chat-input" id="chatMsg" rows="2" placeholder="خپل پیغام دلته ولیکه…"></textarea>
+            <button class="send-btn wa" type="submit" id="chatSendBtn" aria-label="پیغام ولېږه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87l.01 6.53Z"/></svg></button>
+          </div>
+        </form>
+        <p class="chat-note" id="chatNote">د لېږلو پر تڼۍ به ستا د ایمیل اپ خلاص شي او پیغام به مستقیم د هارون ایمیل ته ورسیږي.</p>
+      </div>
     </div>
   </section>
+
+  <a class="chat-fab" href="#chatSection" aria-label="چټ ته لاړ شه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3.2.8.9-3.1-.2-.3A8.2 8.2 0 1 1 12 20.2Z"/></svg>چټ وکړه</a>
 
   <!-- Money -->
   <section aria-labelledby="h-money">
@@ -633,16 +767,93 @@
     setInterval(tick, 1000);
   })();
 
-  /* Chat — send the typed message to WhatsApp Business */
+  /* In-app chat — separate WhatsApp & Telegram channels.
+     The visitor writes their name and message here; sending opens their
+     own email app with the message addressed to Haroon's email.
+     The send button never opens WhatsApp or Telegram. */
   (function(){
-    var btn = document.getElementById('chatSend');
+    var msgsEl = document.getElementById('chatMsgs');
     var box = document.getElementById('chatMsg');
-    if (!btn || !box) return;
-    btn.addEventListener('click', function(){
-      var msg = box.value.replace(/^\s+|\s+$/g, '');
-      if (!msg) msg = 'سلام، پوښتنه لرم';
-      window.open('https://wa.me/93700204637?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+    var nameEl = document.getElementById('chatName');
+    var form = document.getElementById('chatForm');
+    var sendBtn = document.getElementById('chatSendBtn');
+    var statusName = document.getElementById('chatStatusName');
+    var note = document.getElementById('chatNote');
+    var callWa = document.getElementById('callRowWa');
+    var callTg = document.getElementById('callRowTg');
+    var tabs = document.querySelectorAll('.chat-tab');
+    if (!msgsEl || !box || !form) return;
+    var channel = 'wa';
+    var threads = { wa: [], tg: [] };
+    var greetings = {
+      wa: 'سلام! زه هارون یم. دا زما د واټساپ چټ دی — خپل نوم او پیغام دې لاندې ولیکه، پیغام به مستقیم زما ایمیل ته راشي.',
+      tg: 'سلام! زه هارون یم. دا زما د ټیلیګرام چټ دی — خپل نوم او پیغام دې لاندې ولیکه، پیغام به مستقیم زما ایمیل ته راشي.'
+    };
+    function timeNow(){
+      var d = new Date(), h = d.getHours(), m = d.getMinutes();
+      var ap = h < 12 ? 'AM' : 'PM'; h = h % 12; if (h === 0) h = 12;
+      return h + ':' + (m < 10 ? '0' : '') + m + ' ' + ap;
+    }
+    function addBubble(text, who){
+      var b = document.createElement('div');
+      b.className = 'bubble ' + who + (who === 'me' ? ' ' + channel : '');
+      b.textContent = text;
+      var t = document.createElement('span');
+      t.className = 'btime'; t.textContent = timeNow();
+      b.appendChild(t);
+      msgsEl.appendChild(b);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    }
+    function render(){
+      msgsEl.innerHTML = '';
+      addBubble(greetings[channel], 'them');
+      threads[channel].forEach(function(m){ addBubble(m, 'me'); });
+    }
+    function setChannel(ch){
+      channel = ch;
+      tabs.forEach(function(t){ t.setAttribute('aria-selected', t.getAttribute('data-channel') === ch ? 'true' : 'false'); });
+      callWa.hidden = ch !== 'wa';
+      callTg.hidden = ch !== 'tg';
+      statusName.textContent = ch === 'wa' ? 'هارون — واټساپ چټ' : 'هارون — ټیلیګرام چټ';
+      sendBtn.className = 'send-btn ' + ch;
+      note.textContent = 'د لېږلو پر تڼۍ به ستا د ایمیل اپ خلاص شي او پیغام به مستقیم د هارون ایمیل ته ورسیږي.';
+      render();
+    }
+    tabs.forEach(function(t){
+      t.addEventListener('click', function(){ setChannel(t.getAttribute('data-channel')); });
     });
+    function typed(){
+      return box.value.replace(/^\s+|\s+$/g, '');
+    }
+    function sendByEmail(name, msg){
+      var chanName = channel === 'wa' ? 'واټساپ' : 'ټیلیګرام';
+      var subject = 'د اپ چټ (' + chanName + ') — ' + name;
+      var body = 'نوم: ' + name + '\nلاره: ' + chanName + ' چټ\n\n' + msg;
+      var mailLink = document.createElement('a');
+      mailLink.href = 'mailto:uu8897326@gmail.com?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+      document.body.appendChild(mailLink);
+      mailLink.click();
+      document.body.removeChild(mailLink);
+    }
+    form.addEventListener('submit', function(e){
+      e.preventDefault();
+      var name = nameEl ? nameEl.value.replace(/^\s+|\s+$/g, '') : '';
+      var msg = typed();
+      if (!name) { if (nameEl) nameEl.focus(); return; }
+      if (!msg) { box.focus(); return; }
+      threads[channel].push(msg);
+      addBubble(msg, 'me');
+      box.value = '';
+      sendByEmail(name, msg);
+      note.textContent = 'ستا د ایمیل اپ خلاص شو — هلته د لېږلو (Send) تڼۍ کېکاږه چې پیغام هارون ته ورسیږي.';
+    });
+    document.querySelectorAll('#chatQuick .chip').forEach(function(chip){
+      chip.addEventListener('click', function(){
+        box.value = chip.textContent.replace(/^\s+|\s+$/g, '');
+        box.focus();
+      });
+    });
+    setChannel('wa');
   })();
 
   document.querySelectorAll('[data-copy]').forEach(function(btn){
