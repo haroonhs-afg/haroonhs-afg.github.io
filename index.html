@@ -181,7 +181,8 @@
   @keyframes orbit-rev{to{transform:rotate(-360deg)}}
   @media (prefers-reduced-motion: reduce){
     .orbit-spin,.orb-in,.orb-stack,.orbit-ring-line.r1,.orbit-ring-line.r2,.orbit-ring-line.r3,
-    .pwheel-spin,.pitem-in,.pwheel-ring.r1,.pwheel-ring.r2,.live-badge::before,.wa-badge::before,.clock-dot{animation:none}
+    .pwheel-spin,.pitem-in,.pwheel-ring.r1,.pwheel-ring.r2,.live-badge::before,.wa-badge::before,.clock-dot,
+    .chat-tab.tg::after,.chat-fab::after{animation:none}
   }
   /* Sections */
   section{margin-top:28px}
@@ -487,8 +488,39 @@
   .chat-tab .tab-txt{text-align:right;line-height:1.35}
   .chat-tab[aria-selected="true"]{color:#fff;border-color:transparent}
   .chat-tab.wa[aria-selected="true"]{background:var(--wa-biz)}
-  .chat-tab.tg[aria-selected="true"]{background:var(--tg)}
   .chat-tab[aria-selected="true"] small{color:rgba(255,255,255,.85)}
+  /* Telegram tab — always dressed in Telegram's own blue with the round
+     white logo badge, matching the filled WhatsApp tab's polish */
+  .chat-tab.tg{
+    position:relative;border-radius:999px;
+    background:linear-gradient(150deg,#3db2e8 0%,#229ed9 55%,#1b87c9 100%);
+    color:#fff;border-color:transparent;
+    box-shadow:0 6px 16px rgba(34,158,217,.32),inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  .chat-tab.tg small{color:rgba(255,255,255,.88)}
+  .chat-tab.tg svg{
+    width:32px;height:32px;padding:6px;box-sizing:border-box;flex:0 0 auto;
+    background:#fff;border-radius:50%;fill:#229ed9;
+    box-shadow:0 2px 6px rgba(10,60,90,.30);
+  }
+  .chat-tab.tg[aria-selected="true"]{
+    background:linear-gradient(150deg,#3db2e8 0%,#229ed9 55%,#1b87c9 100%);
+    box-shadow:0 8px 20px rgba(34,158,217,.45),inset 0 0 0 2px rgba(255,255,255,.55),inset 0 1px 0 rgba(255,255,255,.35);
+  }
+  /* Red mark — the same round red dot sits on the Telegram box inside the
+     chat and on the chat button outside it, so both look the same */
+  .chat-tab.tg::after,.chat-fab::after{
+    content:"";position:absolute;top:-4px;inset-inline-start:-4px;z-index:2;
+    width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%,#ff9a86,#e62117 72%);
+    border:2px solid #fff;
+    animation:tg-dot-pulse 2.2s ease-out infinite;
+  }
+  @keyframes tg-dot-pulse{
+    0%{box-shadow:0 0 0 0 rgba(230,33,23,.45),0 2px 6px rgba(230,33,23,.40)}
+    70%{box-shadow:0 0 0 7px rgba(230,33,23,0),0 2px 6px rgba(230,33,23,.40)}
+    100%{box-shadow:0 0 0 0 rgba(230,33,23,0),0 2px 6px rgba(230,33,23,.40)}
+  }
   .chat-tab:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
   .chat-callrow{display:flex;gap:8px;padding:0 14px 12px}
   .chat-callrow[hidden]{display:none}
@@ -553,10 +585,14 @@
   .chat-fab{
     position:fixed;bottom:18px;inset-inline-start:18px;z-index:50;
     display:flex;align-items:center;gap:8px;text-decoration:none;
-    background:var(--brand);color:#fff;font-family:inherit;font-size:15.5px;font-weight:700;
-    border-radius:999px;padding:13px 20px 13px 16px;box-shadow:0 10px 26px rgba(10,60,44,.35);
+    background:linear-gradient(150deg,#3db2e8 0%,#229ed9 55%,#1b87c9 100%);color:#fff;font-family:inherit;font-size:15.5px;font-weight:700;
+    border-radius:999px;padding:11px 20px 11px 14px;box-shadow:0 10px 26px rgba(27,135,201,.40),inset 0 1px 0 rgba(255,255,255,.35);
   }
-  .chat-fab svg{width:22px;height:22px;fill:currentColor}
+  .chat-fab svg{
+    width:30px;height:30px;padding:6px;box-sizing:border-box;flex:0 0 auto;
+    background:#fff;border-radius:50%;fill:#229ed9;
+    box-shadow:0 2px 6px rgba(10,60,90,.30);
+  }
   .chat-fab:active{transform:scale(.97)}
 </style>
 </head>
@@ -709,7 +745,7 @@
     </div>
   </section>
 
-  <a class="chat-fab" href="#chatSection" aria-label="چټ ته لاړ شه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3.2.8.9-3.1-.2-.3A8.2 8.2 0 1 1 12 20.2Z"/></svg>چټ وکړه</a>
+  <a class="chat-fab" href="#chatSection" aria-label="چټ ته لاړ شه"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6 18.8 19c-.2 1-.8 1.2-1.7.8l-4.6-3.4-2.2 2.1c-.3.3-.5.5-.9.5l.3-4.6L18 6.9c.4-.3-.1-.5-.6-.2L7.2 13.2 2.7 11.8c-1-.3-1-1 .2-1.4l17.5-6.7c.8-.3 1.6.2 1.5.9Z"/></svg>چټ وکړه</a>
 
   <!-- Money -->
   <section aria-labelledby="h-money">
@@ -854,6 +890,46 @@
       });
     });
     setChannel('wa');
+  })();
+
+  /* Surfshark VPN download — auto-detect device:
+     Android → Google Play, iPhone/iPad → App Store */
+  (function(){
+    var PLAY_URL = 'https://play.google.com/store/apps/details?id=com.surfshark.vpnclient.android';
+    var APPSTORE_URL = 'https://apps.apple.com/us/app/surfshark-vpn-fast-private/id1391782046';
+    function isIOS(){
+      var ua = navigator.userAgent || '';
+      if (/iPhone|iPad|iPod/i.test(ua)) return true;
+      /* iPad on iOS 13+ reports as Mac — detect via touch */
+      if ((navigator.platform === 'MacIntel' || /Macintosh/.test(ua)) && navigator.maxTouchPoints > 1) return true;
+      return false;
+    }
+    function surfUrl(){ return isIOS() ? APPSTORE_URL : PLAY_URL; }
+    function applySurf(){
+      var url = surfUrl();
+      var ios = url === APPSTORE_URL;
+      document.querySelectorAll('a[href*="com.surfshark.vpnclient.android"], a[href*="surfshark-vpn-fast-private"]').forEach(function(a){
+        a.setAttribute('href', url);
+        a.setAttribute('data-surfshark-download', '1');
+        if (ios && a.classList.contains('btn')) {
+          a.textContent = 'Download — Surfshark (App Store)';
+        }
+      });
+      if (ios) {
+        var note = document.querySelector('.dl-note');
+        if (note) {
+          note.querySelectorAll('span').forEach(function(s){
+            if (s.textContent.indexOf('Google Play Store') !== -1) s.textContent = 'App Store';
+          });
+        }
+      }
+    }
+    applySurf();
+    document.addEventListener('click', function(e){
+      var t = e.target;
+      var a = t && t.closest ? t.closest('a[data-surfshark-download], a[href*="com.surfshark.vpnclient.android"], a[href*="surfshark-vpn-fast-private"]') : null;
+      if (a) a.setAttribute('href', surfUrl());
+    }, true);
   })();
 
   document.querySelectorAll('[data-copy]').forEach(function(btn){
