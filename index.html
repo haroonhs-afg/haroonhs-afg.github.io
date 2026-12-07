@@ -72,6 +72,17 @@
     background-repeat:no-repeat;
   }
   .wrap{max-width:560px;margin:0 auto;padding:28px 18px 96px}
+  /* Designed name — very top of the page, above the clock bar */
+  .site-name{
+    margin:0 0 18px;text-align:center;
+    font-family:var(--font-display);font-size:34px;font-weight:700;line-height:1.5;
+    color:var(--brand);letter-spacing:.5px;
+    text-shadow:0 1px 0 rgba(255,255,255,.5);
+  }
+  @media (prefers-color-scheme: dark){
+    .site-name{color:var(--accent);text-shadow:0 2px 12px rgba(224,170,62,.25)}
+  }
+  @media (max-width:340px){ .site-name{font-size:29px} }
   /* Profile */
   .profile{text-align:center;padding:10px 0 6px}
   .avatar{
@@ -599,6 +610,9 @@
 </head>
 <body>
 <div class="wrap">
+
+  <!-- Designed name — very top of the page -->
+  <h1 class="site-name">𓆩♡𓆪 هارون 𓆩♡𓆪</h1>
 
   <!-- Live clock + date -->
   <div class="clock-card" role="timer" aria-label="اوسنی وخت او نېټه">
