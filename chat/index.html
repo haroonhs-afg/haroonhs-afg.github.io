@@ -590,8 +590,6 @@ body{color:var(--text)}
         <div class="svccard" id="svc-money">
           <div class="svchead"><div class="svcicon ic-money">💳</div><div class="svctitle">پیسې او حسابونه</div></div>
           <div class="payrow"><div class="paytxt"><b>حساب پے (HesabPay)</b><span>محمد ایوب ایوبي — <span dir="ltr">0700204637</span></span></div><button class="copybtn" onclick="copyNum('0700204637')">کاپي</button></div>
-          <div class="payrow"><div class="paytxt"><b>جاز کیش (JazzCash) — پاکستان</b><span><span dir="ltr">HIKMAT ULLAH</span> — <span dir="ltr">03032454309</span></span></div><button class="copybtn" onclick="copyNum('03032454309')">کاپي</button></div>
-          <div class="payrow"><div class="paytxt"><b>سپهر کارت (Sepehr Card) — ایران</b><span>بانک صادرات ایران — عبدالحق مرادی — <span dir="ltr">6037697673573868</span></span></div><button class="copybtn" onclick="copyNum('6037697673573868')">کاپي</button></div>
           <p class="svcsub" style="margin-top:10px">نوټ: د پیسو له لیږلو وروسته د رسید عکس پر WhatsApp راولیږه</p>
         </div>
       </div>
@@ -1975,6 +1973,9 @@ function copyNum(n){if(navigator.clipboard)navigator.clipboard.writeText(n);toas
     else if(window.toast){toast('Tap ⋮ in Chrome, then Install app / Add to Home screen');}
   };
 })();
+</script>
+<script>/* force services first */
+(function(){try{page='services';if(typeof showScreen==='function')showScreen('screen-services');var b=document.getElementById('page-services');if(b)b.classList.add('on');var c=document.getElementById('page-chat');if(c)c.classList.remove('on');}catch(e){}})();
 </script>
 </body>
 </html>
