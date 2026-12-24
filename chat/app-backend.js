@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=72';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=73';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -565,8 +565,14 @@ function listenMessages() {
       const m = d.data();
       if (m.type === 'text' && typeof m.text === 'string' && m.text.startsWith('☎CALL☎')) return;
       const mine = m.senderUid === me.uid;
+      if (hiddenForMe().includes(d.id)) return;
       const div = document.createElement('div');
       div.className = 'bubble real ' + (mine ? 'out' : 'in');
+      div.dataset.mid = d.id;
+      div.dataset.mine = mine ? '1' : '';
+      div.style.cursor = 'pointer';
+      div.title = 'Tap for delete options';
+      div.onclick = () => messageOptions(d.id, mine);
       const time = m.createdAt && m.createdAt.toDate
         ? m.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
       if (m.type === 'photo' && m.photoURL) {
@@ -577,8 +583,7 @@ function listenMessages() {
           + '<br><button class="btn" style="margin-top:8px" onclick="HaroonBackend.shareScreen()">🖥️ Share screen</button>'
           + '<div class="time">' + time + '</div>';
       } else {
-        div.innerHTML = esc(m.text || '') + '<div class="time">' + time + (mine ? ' <span class="ticks">✓✓</span>' : '') + '</div>'
-          + (mine ? '<button title="Delete message" onclick="deleteOwnMessage(\'' + d.id + '\',this)" style="border:0;background:transparent;cursor:pointer;font-size:13px;opacity:.65;padding:2px 0 0">🗑️ Delete</button>' : '');
+        div.innerHTML = esc(m.text || '') + '<div class="time">' + time + (mine ? ' <span class="ticks">✓✓</span>' : '') + '</div>';
       }
       bg.appendChild(div);
     });
@@ -987,3 +992,47 @@ window.deleteOwnMessage = async function (messageId, btn) {
     toast('Delete needs the updated rules — ask Haroon');
   }
 };
+
+
+/* WhatsApp-style delete: tap a message -> Delete for everyone /
+   Delete for me. "For me" hides it on this phone only and always
+   works; "for everyone" removes it from the chat (needs the updated
+   Firestore rules published by Haroon). */
+function hiddenForMe() {
+  try { return JSON.parse(localStorage.getItem('haroon-hidden-msgs') || '[]'); } catch (e) { return []; }
+}
+function messageOptions(messageId, mine) {
+  let el = $('msg-options');
+  if (el) el.remove();
+  el = document.createElement('div');
+  el.id = 'msg-options';
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9998;display:flex;align-items:flex-end;justify-content:center';
+  const btn = 'display:block;width:100%;padding:16px;border:0;background:#fff;font-size:16px;text-align:center;cursor:pointer';
+  el.innerHTML = '<div style="background:#fff;width:100%;max-width:480px;border-radius:18px 18px 0 0;overflow:hidden;padding-bottom:env(safe-area-inset-bottom)">'
+    + (mine ? '<button id="mo-everyone" style="' + btn + ';color:#ea0038;font-weight:700">🗑️ Delete for everyone</button><hr style="margin:0;border:0;border-top:1px solid #eee">' : '')
+    + '<button id="mo-me" style="' + btn + '">Delete for me</button>'
+    + '<hr style="margin:0;border:0;border-top:1px solid #eee">'
+    + '<button id="mo-cancel" style="' + btn + ';color:#128c7e;font-weight:700">Cancel</button></div>';
+  document.body.appendChild(el);
+  el.onclick = (e) => { if (e.target === el) el.remove(); };
+  $('mo-cancel').onclick = () => el.remove();
+  $('mo-me').onclick = () => {
+    const h = hiddenForMe(); h.push(messageId);
+    localStorage.setItem('haroon-hidden-msgs', JSON.stringify(h.slice(-500)));
+    el.remove();
+    const b = document.querySelector('.bubble[data-mid="' + messageId + '"]');
+    if (b) b.remove();
+    toast('Deleted for you 🗑️');
+  };
+  const ev = $('mo-everyone');
+  if (ev) ev.onclick = async () => {
+    el.remove();
+    try {
+      await fb.deleteDoc(fb.doc(fb.db, 'chats', currentChatId, 'messages', messageId));
+      toast('Deleted for everyone 🗑️');
+    } catch (e) {
+      toast('Delete for everyone needs Haroon to publish the updated rules');
+    }
+  };
+}
+window.messageOptions = messageOptions;
