@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=73';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=74';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -576,7 +576,13 @@ function listenMessages() {
       const time = m.createdAt && m.createdAt.toDate
         ? m.createdAt.toDate().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
       if (m.type === 'photo' && m.photoURL) {
-        div.innerHTML = '<img src="' + esc(m.photoURL) + '" alt="Photo" style="max-width:220px;border-radius:10px;display:block">'
+        const isAudio = /voice-|\.webm|\.m4a|\.mp3|\.ogg/i.test(m.photoURL) || (m.text || '').startsWith('🎤') || (m.text || '').startsWith('🎵');
+        const isDoc = (m.text || '').startsWith('📄');
+        div.innerHTML = (isAudio
+            ? '<audio controls src="' + esc(m.photoURL) + '" style="max-width:230px;display:block"></audio>'
+            : isDoc
+              ? '<a href="' + esc(m.photoURL) + '" target="_blank" rel="noopener" style="color:#075e54;font-weight:700">⬇️ Open file</a><br>'
+              : '<img src="' + esc(m.photoURL) + '" alt="Photo" style="max-width:220px;border-radius:10px;display:block">')
           + (m.text ? esc(m.text) : '') + '<div class="time">' + time + (mine ? ' <span class="ticks">✓✓</span>' : '') + '</div>';
       } else if (m.type === 'screenShareRequest' && !mine) {
         div.innerHTML = esc(m.text || '')
@@ -1036,3 +1042,126 @@ function messageOptions(messageId, mine) {
   };
 }
 window.messageOptions = messageOptions;
+
+/* ---------- all chat options active: call from either side,
+   voice messages, document/audio/location/contact attach ---------- */
+const _startCallV74 = window.startCall;
+window.startCall = async function (people, kind) {
+  if (kind === 'share') { HaroonBackend.shareScreen(); return; }
+  if (Array.isArray(people) && people.length > 1) {
+    toast('Group call comes in the next update — 1-to-1 call works now');
+    return;
+  }
+  if (!configured || !me) {
+    toast('Sign in first: Settings → Sign up / Log in');
+    if (window.openSignup) window.openSignup();
+    return;
+  }
+  if (!currentOtherUid) {
+    await ensureFirebase();
+    await resolveHaroonUid();
+    if (HAROON_UID && me.uid !== HAROON_UID) {
+      await openRealChat(HAROON_UID, '');
+    } else {
+      toast('Open the customer chat first, then tap 📞 or 📹');
+      return;
+    }
+  }
+  startRealCall(kind === 'video' ? 'video' : 'voice');
+};
+
+let voiceRecorder = null, voiceChunks = [], voiceStream = null;
+window.sendOrMic = async function () {
+  const inp = $('msginput');
+  if (inp.value.trim()) { window.sendMsg(); return; }
+  const btn = $('sendbtn');
+  if (voiceRecorder && voiceRecorder.state === 'recording') {
+    voiceRecorder.stop();
+    return;
+  }
+  if (!configured || !me) { toast('Sign in first to send a voice message'); return; }
+  if (!currentChatId) {
+    await ensureFirebase(); await resolveHaroonUid();
+    if (HAROON_UID && me.uid !== HAROON_UID) await openRealChat(HAROON_UID, '');
+    else { toast('Open a chat first'); return; }
+  }
+  try {
+    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  } catch (e) { toast('Allow microphone to record'); return; }
+  voiceChunks = [];
+  voiceRecorder = new MediaRecorder(voiceStream);
+  voiceRecorder.ondataavailable = (e) => { if (e.data.size) voiceChunks.push(e.data); };
+  voiceRecorder.onstop = async () => {
+    btn.textContent = '🎤';
+    voiceStream.getTracks().forEach((t) => t.stop());
+    const blob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || 'audio/webm' });
+    const ext = blob.type.includes('mp4') ? 'm4a' : 'webm';
+    const file = new File([blob], 'voice-' + Date.now() + '.' + ext, { type: blob.type });
+    toast('Sending voice message…');
+    try {
+      const url = await uploadPhoto(file, 'chatPhotos/' + currentChatId + '/' + me.uid + '/' + file.name);
+      await sendRealMessage('🎤 Voice message', url);
+    } catch (e) { toast('Voice not sent: ' + (e.code || e.message || 'storage')); }
+  };
+  voiceRecorder.start();
+  btn.textContent = '⏹️';
+  toast('Recording… tap ⏹️ to send');
+};
+
+const _attachV74 = window.attachAction;
+window.attachAction = async function (kind) {
+  if (window.closeSheets) window.closeSheets();
+  if (!configured || !me) { toast('Sign in first'); return; }
+  if (!currentChatId) {
+    await ensureFirebase(); await resolveHaroonUid();
+    if (HAROON_UID && me.uid !== HAROON_UID) await openRealChat(HAROON_UID, '');
+    else { toast('Open a chat first'); return; }
+  }
+  if (kind === 'Location') {
+    if (!navigator.geolocation) { toast('Location not available on this phone'); return; }
+    toast('Getting your location…');
+    navigator.geolocation.getCurrentPosition(async (pos) => {
+      const link = 'https://maps.google.com/?q=' + pos.coords.latitude + ',' + pos.coords.longitude;
+      try { await sendRealMessage('📍 My location: ' + link); }
+      catch (e) { toast('Location not sent'); }
+    }, () => toast('Allow location to send it'));
+    return;
+  }
+  if (kind === 'Contact') {
+    const name = (myProfile && myProfile.name) || '';
+    const phone = (myProfile && myProfile.phone) || me.phone || '';
+    try { await sendRealMessage('👤 ' + name + (phone ? ' — ' + phone : '')); }
+    catch (e) { toast('Contact not sent'); }
+    return;
+  }
+  if (kind === 'Poll') {
+    const q = prompt('Poll question:');
+    if (!q) return;
+    try { await sendRealMessage('📊 Poll: ' + q + '\nReply 1️⃣ Yes or 2️⃣ No'); }
+    catch (e) { toast('Poll not sent'); }
+    return;
+  }
+  if (kind === 'Sticker') {
+    const stickers = ['😀','😂','❤️','🌹','👍','🙏','🔥','✅'];
+    try { await sendRealMessage(stickers[Math.floor(Math.random() * stickers.length)]); }
+    catch (e) { toast('Sticker not sent'); }
+    return;
+  }
+  if (kind === 'Document' || kind === 'Audio') {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = kind === 'Audio' ? 'audio/*' : '*/*';
+    input.onchange = async () => {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      toast('Sending ' + file.name + '…');
+      try {
+        const url = await uploadPhoto(file, 'chatPhotos/' + currentChatId + '/' + me.uid + '/' + Date.now() + '-' + file.name.replace(/[^\w.-]/g, '_'));
+        await sendRealMessage((kind === 'Audio' ? '🎵 ' : '📄 ') + file.name, url);
+      } catch (e) { toast('File not sent: ' + (e.code || e.message || 'storage')); }
+    };
+    input.click();
+    return;
+  }
+  if (_attachV74) _attachV74(kind);
+};
