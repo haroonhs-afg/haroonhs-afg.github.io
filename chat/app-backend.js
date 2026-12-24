@@ -455,14 +455,20 @@ function listenChats() {
   if (unsubChats) unsubChats();
   const q = fb.query(
     fb.collection(fb.db, 'chats'),
-    fb.where('members', 'array-contains', me.uid),
-    fb.orderBy('updatedAt', 'desc')
+    fb.where('members', 'array-contains', me.uid)
   );
   unsubChats = fb.onSnapshot(q, (snap) => {
     const screen = $('screen-chats');
     screen.querySelectorAll('.chatrow.real').forEach((r) => r.remove());
     document.querySelectorAll('#screen-chats .chatrow').forEach((r) => { r.style.display = 'none'; });
-    snap.forEach((d) => {
+    const docs = [];
+    snap.forEach((d) => docs.push(d));
+    docs.sort((a, b) => {
+      const ta = a.data().updatedAt && a.data().updatedAt.toMillis ? a.data().updatedAt.toMillis() : 0;
+      const tb = b.data().updatedAt && b.data().updatedAt.toMillis ? b.data().updatedAt.toMillis() : 0;
+      return tb - ta;
+    });
+    docs.forEach((d) => {
       const c = d.data();
       const otherUid = (c.members || []).find((u) => u !== me.uid) || '';
       const info = (c.memberInfo && c.memberInfo[otherUid]) || {};
@@ -623,9 +629,19 @@ window.sendMsg = async function () {
   const inp = $('msginput');
   const v = inp.value.trim();
   if (!v) return;
-  if (!configured || !me || !currentChatId) {
-    toast('Chat is being connected — message Haroon on WhatsApp ' + WHATSAPP_FALLBACK);
+  if (!configured || !me) {
+    toast('Sign in first: Settings → Sign up / Log in');
+    if (window.openSignup) window.openSignup();
     return;
+  }
+  if (!currentChatId) {
+    await ensureFirebase();
+    await resolveHaroonUid();
+    if (!HAROON_UID || me.uid === HAROON_UID) {
+      toast('Open a chat from the Chats list first');
+      return;
+    }
+    await openRealChat(HAROON_UID, '');
   }
   inp.value = '';
   if (window.composerInput) window.composerInput();
