@@ -493,14 +493,25 @@ body{color:var(--text)}
 .wa-round-img{width:100%;height:100%;object-fit:cover;display:block}
 .bismillah-cover .bismillah-text{font-size:clamp(12px,3.6vw,16px)!important}
 .top.coverhead>.bismillah-cover{padding:3px 11px!important;top:6px}
+/* bismillah first with america/afghanistan clocks */
+.bismillah-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:linear-gradient(135deg,#064e3b,#0b7a75 55%,#064e3b);box-shadow:inset 0 -1.5px 0 rgba(245,197,66,.7)}
+.bismillah-top-text{font-family:"Amiri","Scheherazade New","Traditional Arabic",serif;font-size:clamp(14px,4.2vw,19px);font-weight:700;color:#f5c542;text-shadow:0 2px 8px rgba(0,0,0,.45);text-align:center;white-space:nowrap;flex:1}
+.clockbox{display:flex;flex-direction:column;align-items:center;gap:0;min-width:64px;background:rgba(0,0,0,.28);border:1px solid rgba(245,197,66,.55);border-radius:12px;padding:4px 6px}
+.clockflag{font-size:14px;line-height:1.1}
+.clocktime{font-size:14px;font-weight:800;color:#fff;line-height:1.15;direction:ltr}
+.clocklabel{font-size:11px;font-weight:700;color:#f5c542;line-height:1.15}
 </style>
 </head>
 <body>
 <div class="phone">
+  <div class="bismillah-top" dir="ltr">
+    <div class="clockbox"><span class="clockflag">🇺🇸</span><span class="clocktime" id="clock-us">--:--</span><span class="clocklabel">امریکا</span></div>
+    <div class="bismillah-top-text" dir="rtl" lang="ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+    <div class="clockbox"><span class="clockflag">🇦🇫</span><span class="clocktime" id="clock-af">--:--</span><span class="clocklabel">افغانستان</span></div>
+  </div>
   <div class="top coverhead" id="maintop" title="Tap the background to change background photo" onclick="if(event.target===this||event.target.classList.contains('coverbg')||event.target.classList.contains('coverveil'))pickPhoto('cover')">
     <div class="coverbg" aria-hidden="true"></div>
     <div class="coverveil" aria-hidden="true"></div>
-    <div class="bismillah-cover" dir="rtl" lang="ar"><span class="bismillah-line"></span><span class="bismillah-text">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span><span class="bismillah-line"></span></div>
     <div class="ava haroon-photo-prev bigava" role="button" title="Change profile photo" aria-label="Haroon profile photo — tap to change profile photo" onclick="pickPhoto('profile')"></div>
     <div class="headname"><h1><span class="haroonname"><span class="hornament" aria-hidden="true">𓆩♡𓆪</span><span class="hname-txt">هارون</span><span class="hornament" aria-hidden="true">𓆩♡𓆪</span></span></h1><small><a class="ttlink" href="https://www.tiktok.com/@haroonhs.2" target="_blank" rel="noopener" onclick="event.stopPropagation()">@haroonhs.2</a></small></div>
     <div class="sp"></div>
@@ -2008,6 +2019,11 @@ function copyNum(n){if(navigator.clipboard)navigator.clipboard.writeText(n);toas
 </script>
 <script>/* force services first */
 (function(){try{page='services';if(typeof showScreen==='function')showScreen('screen-services');var b=document.getElementById('page-services');if(b)b.classList.add('on');var c=document.getElementById('page-chat');if(c)c.classList.remove('on');}catch(e){}})();
+</script>
+<script>/* america + afghanistan clocks */
+(function(){function fmt(tz){try{return new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',hour12:true,timeZone:tz}).format(new Date());}catch(e){return '--:--';}}
+function tick(){var u=document.getElementById('clock-us'),a=document.getElementById('clock-af');if(u)u.textContent=fmt('America/New_York');if(a)a.textContent=fmt('Asia/Kabul');}
+tick();setInterval(tick,1000);})();
 </script>
 </body>
 </html>
