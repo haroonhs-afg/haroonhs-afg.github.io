@@ -506,6 +506,7 @@ function listenMessages() {
     const empty = $('conv-empty'); if (empty) empty.style.display = snap.empty ? '' : 'none';
     snap.forEach((d) => {
       const m = d.data();
+      if (m.type === 'text' && typeof m.text === 'string' && m.text.startsWith('☎CALL☎')) return;
       const mine = m.senderUid === me.uid;
       const div = document.createElement('div');
       div.className = 'bubble real ' + (mine ? 'out' : 'in');
@@ -676,3 +677,225 @@ window.startCall = function (people, kind) {
     hideFakeChats();
   }
 })();
+
+/* ---------- real 1:1 voice / video calls (WebRTC, WhatsApp-style) ----------
+   Signalling rides inside the chat's messages with a hidden prefix and is
+   filtered out of the bubbles. Works customer<->Haroon and, inside any
+   real chat, customer<->customer. Group calls stay Phase 2. */
+const CALL_PREFIX = '☎CALL☎';
+const callState = { pc: null, local: null, callId: null, otherUid: null, chatId: null, type: 'voice', pendingIce: [], remoteSet: false, ringTimer: null, seen: new Set(), listeners: new Map(), bootAt: Date.now() };
+
+function callOverlay() {
+  let el = $('call-overlay');
+  if (el) return el;
+  el = document.createElement('div');
+  el.id = 'call-overlay';
+  el.style.cssText = 'position:fixed;inset:0;background:#0b141a;color:#fff;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:20px';
+  el.innerHTML =
+    '<video id="call-remote" autoplay playsinline style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#0b141a"></video>'
+    + '<video id="call-local" autoplay playsinline muted style="position:absolute;top:16px;right:16px;width:104px;height:150px;object-fit:cover;border-radius:14px;border:2px solid #fff;background:#000"></video>'
+    + '<div style="position:relative;z-index:2;text-shadow:0 1px 6px #000">'
+    + '<div id="call-name" style="font-size:26px;font-weight:700"></div>'
+    + '<div id="call-status" style="opacity:.9;margin-top:6px"></div></div>'
+    + '<div style="position:relative;z-index:2;display:flex;gap:18px;margin-top:10px">'
+    + '<button id="call-mute" style="width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px">🎙️</button>'
+    + '<button id="call-accept" style="width:66px;height:66px;border-radius:50%;border:0;background:#25d366;color:#fff;font-size:28px;display:none">📞</button>'
+    + '<button id="call-end" style="width:66px;height:66px;border-radius:50%;border:0;background:#ea0038;color:#fff;font-size:28px">📞</button>'
+    + '<button id="call-cam" style="width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px">📹</button>'
+    + '</div>';
+  document.body.appendChild(el);
+  $('call-end').onclick = () => endCall(true);
+  $('call-mute').onclick = () => {
+    const t = callState.local && callState.local.getAudioTracks()[0];
+    if (t) { t.enabled = !t.enabled; $('call-mute').textContent = t.enabled ? '🎙️' : '🔇'; }
+  };
+  $('call-cam').onclick = () => {
+    const t = callState.local && callState.local.getVideoTracks()[0];
+    if (t) { t.enabled = !t.enabled; $('call-cam').textContent = t.enabled ? '📹' : '🚫'; }
+  };
+  return el;
+}
+function showCall(name, status, incoming) {
+  const el = callOverlay();
+  el.style.display = 'flex';
+  $('call-name').textContent = name || 'Call';
+  $('call-status').textContent = status || '';
+  $('call-accept').style.display = incoming ? '' : 'none';
+  $('call-end').style.transform = 'rotate(135deg)';
+}
+function hideCall() { const el = $('call-overlay'); if (el) el.style.display = 'none'; stopRing(); }
+function ring() {
+  stopRing();
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    callState.ringCtx = ctx;
+    const beep = () => {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.frequency.value = 880; g.gain.value = 0.06;
+      o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.35);
+    };
+    beep(); callState.ringTimer = setInterval(beep, 1400);
+    if (navigator.vibrate) navigator.vibrate([300, 200, 300]);
+  } catch (e) {}
+}
+function stopRing() {
+  if (callState.ringTimer) clearInterval(callState.ringTimer);
+  callState.ringTimer = null;
+  if (callState.ringCtx) { callState.ringCtx.close().catch(() => {}); callState.ringCtx = null; }
+  if (navigator.vibrate) navigator.vibrate(0);
+}
+async function sendSignal(chatId, sig) {
+  await fb.addDoc(fb.collection(fb.db, 'chats', chatId, 'messages'), {
+    type: 'text', text: CALL_PREFIX + JSON.stringify(sig),
+    senderUid: me.uid, createdAt: fb.serverTimestamp()
+  });
+}
+function newPeer(chatId, callId) {
+  const pc = new RTCPeerConnection({ iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:stun1.l.google.com:19302' },
+    { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
+  ]});
+  pc.onicecandidate = (e) => {
+    if (e.candidate) sendSignal(chatId, { id: callId, kind: 'ice', from: me.uid, candidate: e.candidate.toJSON(), ts: Date.now() }).catch(() => {});
+  };
+  pc.ontrack = (e) => {
+    const v = $('call-remote');
+    if (v && e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => {}); }
+    const st = $('call-status'); if (st) st.textContent = 'Connected ✓';
+    stopRing();
+  };
+  pc.onconnectionstatechange = () => {
+    const st = $('call-status');
+    if (pc.connectionState === 'connected' && st) st.textContent = 'Connected ✓';
+    if (['failed', 'disconnected', 'closed'].includes(pc.connectionState) && callState.pc === pc) {
+      if (st) st.textContent = 'Call ended';
+      setTimeout(() => endCall(false), 800);
+    }
+  };
+  return pc;
+}
+async function getMedia(type) {
+  return navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' ? { facingMode: 'user' } : false });
+}
+async function startRealCall(type) {
+  if (!configured || !me || !currentOtherUid || !currentChatId) {
+    toast('Open a chat first, then tap 📞 or 📹');
+    return;
+  }
+  if (callState.pc) { toast('Already in a call'); return; }
+  const name = currentOtherUid === HAROON_UID ? '𓆩♡𓆪 هارون 𓆩♡𓆪' : 'Customer';
+  try {
+    callState.local = await getMedia(type);
+  } catch (e) { toast('Allow microphone' + (type === 'video' ? ' and camera' : '') + ' to call'); return; }
+  callState.callId = 'c' + Date.now() + Math.random().toString(36).slice(2, 8);
+  callState.otherUid = currentOtherUid; callState.chatId = currentChatId;
+  callState.type = type; callState.pendingIce = []; callState.remoteSet = false;
+  showCall(name, type === 'video' ? 'Video calling…' : 'Calling…', false);
+  const lv = $('call-local'); if (lv) lv.srcObject = type === 'video' ? callState.local : null;
+  const pc = newPeer(currentChatId, callState.callId);
+  callState.pc = pc;
+  callState.local.getTracks().forEach((t) => pc.addTrack(t, callState.local));
+  const offer = await pc.createOffer();
+  await pc.setLocalDescription(offer);
+  await sendSignal(currentChatId, {
+    id: callState.callId, kind: 'offer', callType: type, from: me.uid,
+    name: (myProfile && myProfile.name) || 'Customer', sdp: pc.localDescription.toJSON(), ts: Date.now()
+  });
+  setTimeout(() => {
+    if (callState.pc === pc && !callState.remoteSet) { toast('No answer'); endCall(true); }
+  }, 45000);
+}
+async function acceptCall(sig, chatId) {
+  stopRing();
+  try {
+    callState.local = await getMedia(sig.callType || 'voice');
+  } catch (e) { toast('Allow microphone/camera to answer'); endCall(true); return; }
+  callState.callId = sig.id; callState.otherUid = sig.from; callState.chatId = chatId;
+  callState.type = sig.callType || 'voice'; callState.remoteSet = false;
+  showCall(sig.name || 'Customer', 'Connecting…', false);
+  const lv = $('call-local'); if (lv) lv.srcObject = callState.type === 'video' ? callState.local : null;
+  const pc = newPeer(chatId, sig.id);
+  callState.pc = pc;
+  callState.local.getTracks().forEach((t) => pc.addTrack(t, callState.local));
+  await pc.setRemoteDescription(sig.sdp);
+  callState.remoteSet = true;
+  for (const c of callState.pendingIce) { try { await pc.addIceCandidate(c); } catch (e) {} }
+  callState.pendingIce = [];
+  const answer = await pc.createAnswer();
+  await pc.setLocalDescription(answer);
+  await sendSignal(chatId, { id: sig.id, kind: 'answer', from: me.uid, sdp: pc.localDescription.toJSON(), ts: Date.now() });
+}
+function endCall(notify) {
+  const { chatId, callId } = callState;
+  if (notify && chatId && callId && me && fb) {
+    sendSignal(chatId, { id: callId, kind: 'end', from: me.uid, ts: Date.now() }).catch(() => {});
+  }
+  if (callState.local) callState.local.getTracks().forEach((t) => t.stop());
+  if (callState.pc) { try { callState.pc.close(); } catch (e) {} }
+  callState.pc = null; callState.local = null; callState.callId = null;
+  callState.otherUid = null; callState.chatId = null; callState.pendingIce = []; callState.remoteSet = false;
+  const rv = $('call-remote'); if (rv) rv.srcObject = null;
+  const lv = $('call-local'); if (lv) lv.srcObject = null;
+  hideCall();
+}
+async function handleSignal(sig, chatId) {
+  if (!sig || sig.from === me.uid) return;
+  if (sig.ts && sig.ts < callState.bootAt - 5000) return;
+  if (sig.kind === 'offer') {
+    if (callState.pc || callState.callId) return;
+    callState.callId = sig.id; callState.chatId = chatId; callState.otherUid = sig.from;
+    callState.pendingIce = [];
+    showCall(sig.name || 'Customer', (sig.callType === 'video' ? '📹 Video call…' : '📞 Voice call…'), true);
+    ring();
+    $('call-accept').onclick = () => acceptCall(sig, chatId);
+    setTimeout(() => { if (callState.callId === sig.id && !callState.pc) endCall(false); }, 45000);
+    return;
+  }
+  if (!callState.callId || sig.id !== callState.callId) return;
+  if (sig.kind === 'answer' && callState.pc && !callState.remoteSet) {
+    await callState.pc.setRemoteDescription(sig.sdp);
+    callState.remoteSet = true;
+    for (const c of callState.pendingIce) { try { await callState.pc.addIceCandidate(c); } catch (e) {} }
+    callState.pendingIce = [];
+    const st = $('call-status'); if (st) st.textContent = 'Connecting…';
+  } else if (sig.kind === 'ice') {
+    if (callState.pc && callState.remoteSet) { try { await callState.pc.addIceCandidate(sig.candidate); } catch (e) {} }
+    else callState.pendingIce.push(sig.candidate);
+  } else if (sig.kind === 'end') {
+    toast('Call ended');
+    endCall(false);
+  }
+}
+function watchChatSignals(chatId) {
+  if (callState.listeners.has(chatId)) return;
+  const q = fb.query(fb.collection(fb.db, 'chats', chatId, 'messages'), fb.orderBy('createdAt', 'desc'), fb.limit(30));
+  const unsub = fb.onSnapshot(q, (snap) => {
+    snap.docChanges().forEach((ch) => {
+      if (ch.type !== 'added' || callState.seen.has(ch.doc.id)) return;
+      callState.seen.add(ch.doc.id);
+      const m = ch.doc.data();
+      if (m.type === 'text' && typeof m.text === 'string' && m.text.startsWith(CALL_PREFIX)) {
+        try { handleSignal(JSON.parse(m.text.slice(CALL_PREFIX.length)), chatId); } catch (e) {}
+      }
+    });
+  }, () => {});
+  callState.listeners.set(chatId, unsub);
+}
+const _listenChatsReal = listenChats;
+listenChats = function () {
+  _listenChatsReal();
+  const q = fb.query(fb.collection(fb.db, 'chats'), fb.where('members', 'array-contains', me.uid));
+  fb.onSnapshot(q, (snap) => { snap.forEach((d) => watchChatSignals(d.id)); }, () => {});
+};
+const _startCallPrev = window.startCall;
+window.startCall = function (people, kind) {
+  if (kind === 'share') { HaroonBackend.shareScreen(); return; }
+  if (Array.isArray(people) && people.length > 1) {
+    toast('Group call comes in the next update — 1-to-1 call works now');
+    return;
+  }
+  if (configured && me && currentOtherUid) { startRealCall(kind === 'video' ? 'video' : 'voice'); return; }
+  toast('Open the chat with that person first, then tap 📞 or 📹');
+};
