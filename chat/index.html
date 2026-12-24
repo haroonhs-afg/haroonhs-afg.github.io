@@ -381,6 +381,47 @@ body{color:var(--text)}
 @media (prefers-reduced-motion:reduce){.orbit-spin{animation:orbit-spin 24s linear infinite!important}.orb-stack{animation:orbit-rev 24s linear infinite!important}.orbit-ring-line.r1{animation:orbit-spin 36s linear infinite!important}.orbit-ring-line.r2{animation:orbit-rev 44s linear infinite!important}}
 /* all services and prices visible */
 .svccard.hidden{display:block!important}
+/* three spinning shops: coins orbit + surfshark wheel */
+.shop-title{text-align:center;font-size:22px;font-weight:800;margin:26px 0 2px;color:var(--text,#111b21)}
+.shop-hint{text-align:center;font-size:13.5px;color:var(--muted,#667781);margin:2px 0 6px}
+.coins-orbit{position:relative;width:min(94vw,440px);aspect-ratio:1/1;margin:8px auto 14px;background:radial-gradient(circle at 50% 42%,#eafff6 0%,#d9f7ec 55%,transparent 78%);border-radius:50%}
+.coins-ring{position:absolute;border-radius:50%;pointer-events:none}
+.coins-ring.outer{inset:4%;border:3px solid rgba(11,122,117,.75);box-shadow:0 0 0 3px rgba(233,185,73,.35)}
+.coins-ring.inner{inset:25%;border:2px solid rgba(37,195,178,.7);box-shadow:0 0 0 3px rgba(255,211,77,.3)}
+.coins-spin-outer,.coins-spin-inner{position:absolute;inset:0}
+.coins-spin-outer{animation:orbit-spin 38s linear infinite!important;animation-play-state:running!important}
+.coins-spin-inner{animation:orbit-rev 30s linear infinite!important;animation-play-state:running!important}
+.coin{position:absolute;top:50%;left:50%;background:none;border:0;padding:0;cursor:pointer}
+.coin.outer{width:64px;height:64px;margin:-32px;transform:rotate(var(--a)) translate(calc(min(94vw,440px)*.46)) rotate(calc(var(--a)*-1))}
+.coin.inner{width:54px;height:54px;margin:-27px;transform:rotate(var(--a)) translate(calc(min(94vw,440px)*.25)) rotate(calc(var(--a)*-1))}
+.coin-stack{position:absolute;top:0;left:50%;width:104px;margin-left:-52px;display:flex;flex-direction:column;align-items:center;gap:3px;transform-origin:50% 32px;pointer-events:none}
+.coin.inner .coin-stack{transform-origin:50% 27px}
+.coins-spin-outer .coin-stack{animation:orbit-rev 38s linear infinite!important;animation-play-state:running!important}
+.coins-spin-inner .coin-stack{animation:orbit-spin 30s linear infinite!important;animation-play-state:running!important}
+.coin-in{display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;border:2px solid #fff;border-radius:50%;box-shadow:0 4px 14px rgba(20,40,28,.25)}
+.coin.outer .coin-in{width:64px;height:64px}.coin.inner .coin-in{width:54px;height:54px}
+.coin-in b{font-size:15px;line-height:1}.coin.inner .coin-in b{font-size:13px}
+.coin-in small{font-size:8px;font-weight:700;letter-spacing:.5px}
+.coin-price{direction:ltr;font-size:10px;font-weight:800;color:#111b21;background:#fff;border:1px solid #e9edef;border-radius:999px;padding:2px 8px;white-space:nowrap;box-shadow:0 2px 8px rgba(20,40,28,.15)}
+.coins-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:26%;aspect-ratio:1/1;border-radius:50%;z-index:2;border:3px solid #f5c542;box-shadow:0 0 0 2px rgba(245,197,66,.35),0 8px 22px rgba(0,0,0,.28)}
+.pwheel{position:relative;width:min(calc(100vw - 36px),400px);aspect-ratio:1/1;margin:10px auto 8px;direction:ltr}
+.pwheel::before{content:"";position:absolute;inset:15%;border-radius:50%;z-index:0;background:radial-gradient(circle,rgba(11,122,117,.55) 0%,rgba(64,224,208,.28) 45%,transparent 68%);opacity:.35;filter:blur(16px)}
+.pwheel-ring{position:absolute;border-radius:50%;pointer-events:none}
+.pwheel-ring.r1{inset:2%;opacity:.85;animation:orbit-spin 42s linear infinite!important;background:conic-gradient(from 0deg,#0b7a75,#128c7e,#25c3b2,#0b7a75);-webkit-mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px));mask:radial-gradient(farthest-side,transparent calc(100% - 4px),#000 calc(100% - 3px))}
+.pwheel-ring.r2{inset:12%;border:1.5px dashed rgba(11,122,117,.55);animation:orbit-rev 52s linear infinite!important}
+.pwheel-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;width:31%;aspect-ratio:1/1;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:10px;text-align:center;box-shadow:0 12px 30px rgba(7,48,62,.28),inset 0 0 0 3px rgba(11,122,117,.25)}
+.pwheel-center .shield{font-size:40px;line-height:1}
+.pwheel-center span{font-size:12.5px;font-weight:800;line-height:1.25;color:#07303e}
+.pwheel-spin{position:absolute;inset:0;animation:orbit-spin 34s linear infinite!important;animation-play-state:running!important}
+.pitem{position:absolute;top:50%;left:50%;width:98px;height:98px;margin:-49px 0 0 -49px;transform:rotate(var(--a)) translate(calc(min(calc(100vw - 36px),400px)/2 - 56px)) rotate(calc(var(--a) * -1));background:none;border:0;padding:0;cursor:pointer;border-radius:50%}
+.pitem.gold{width:110px;height:110px;margin:-55px 0 0 -55px;z-index:3}
+.pitem-in{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:100%;height:100%;border-radius:50%;text-align:center;padding:8px;color:#fff;border:2px solid #fff;background:linear-gradient(155deg,#0e8a80 0%,#0b7a75 45%,#075e63 100%);box-shadow:0 8px 22px rgba(7,48,62,.30);animation:orbit-rev 34s linear infinite!important;animation-play-state:running!important}
+.pitem.gold .pitem-in{color:#2a1e02;border-color:#fff7dd;background:linear-gradient(150deg,#ffeda6 0%,#f5c542 38%,#d99a1f 74%,#b97e0a 100%)}
+.pitem-dur{display:block;font-size:12px;font-weight:700;letter-spacing:1.1px;text-transform:uppercase;line-height:1.3}
+.pitem-price{display:block;font-size:21px;font-weight:800;line-height:1.15}
+.pitem-price small{font-size:11.5px;font-weight:700}
+.pitem.gold .pitem-price{font-size:25px}
+@media (prefers-reduced-motion:reduce){.coins-spin-outer{animation:orbit-spin 38s linear infinite!important}.coins-spin-inner{animation:orbit-rev 30s linear infinite!important}.coins-spin-outer .coin-stack{animation:orbit-rev 38s linear infinite!important}.coins-spin-inner .coin-stack{animation:orbit-spin 30s linear infinite!important}.pwheel-spin{animation:orbit-spin 34s linear infinite!important}.pitem-in{animation:orbit-rev 34s linear infinite!important}}
 </style>
 </head>
 <body>
@@ -430,7 +471,48 @@ body{color:var(--text)}
         </div>
 
 
-        <div class="svccard" id="svc-tiktok" data-svc="tiktok">
+        
+        <h2 class="shop-title">🪙 TikTok Coins</h2>
+        <p class="shop-hint">Tap a spinning coin, then chat with me 👆</p>
+        <div class="coins-orbit" role="group" aria-label="TikTok Coins prices">
+          <span class="coins-ring outer" aria-hidden="true"></span>
+          <span class="coins-ring inner" aria-hidden="true"></span>
+          <div class="coins-center haroon-photo" role="img" aria-label="Haroon profile photo"></div>
+          <div class="coins-spin-outer">
+              <button type="button" class="coin outer" style="--a:-90.0deg" onclick="chatWithHaroon('1000 TikTok Coins (1099 AFN)')" aria-label="1000 TikTok Coins 1099 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#f6c453,#d97706)"><b>1000</b><small>COINS</small></span><span class="coin-price">1099 AFN</span></span></button>
+              <button type="button" class="coin outer" style="--a:-38.6deg" onclick="chatWithHaroon('3000 TikTok Coins (2989 AFN)')" aria-label="3000 TikTok Coins 2989 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#fe2c55,#b3003b)"><b>3000</b><small>COINS</small></span><span class="coin-price">2989 AFN</span></span></button>
+              <button type="button" class="coin outer" style="--a:12.9deg" onclick="chatWithHaroon('5000 TikTok Coins (4949 AFN)')" aria-label="5000 TikTok Coins 4949 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#25c3b2,#0b7a75)"><b>5000</b><small>COINS</small></span><span class="coin-price">4949 AFN</span></span></button>
+              <button type="button" class="coin outer" style="--a:64.3deg" onclick="chatWithHaroon('10000 TikTok Coins (8999 AFN)')" aria-label="10000 TikTok Coins 8999 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#7b1fa2,#4527a0)"><b>10K</b><small>COINS</small></span><span class="coin-price">8999 AFN</span></span></button>
+              <button type="button" class="coin outer" style="--a:115.7deg" onclick="chatWithHaroon('20000 TikTok Coins (17499 AFN)')" aria-label="20000 TikTok Coins 17499 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#1877f2,#0d47a1)"><b>20K</b><small>COINS</small></span><span class="coin-price">17499 AFN</span></span></button>
+              <button type="button" class="coin outer" style="--a:167.1deg" onclick="chatWithHaroon('50000 TikTok Coins (40999 AFN)')" aria-label="50000 TikTok Coins 40999 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#ff8a00,#e65100)"><b>50K</b><small>COINS</small></span><span class="coin-price">40999 AFN</span></span></button>
+              <button type="button" class="coin outer" style="--a:218.6deg" onclick="chatWithHaroon('100000 TikTok Coins (78999 AFN)')" aria-label="100000 TikTok Coins 78999 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#00bfa5,#00695c)"><b>100K</b><small>COINS</small></span><span class="coin-price">78999 AFN</span></span></button>
+          </div>
+          <div class="coins-spin-inner">
+              <button type="button" class="coin inner" style="--a:-60.0deg" onclick="chatWithHaroon('100 TikTok Coins (199 AFN)')" aria-label="100 TikTok Coins 199 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#f6c453,#d97706)"><b>100</b><small>COINS</small></span><span class="coin-price">199 AFN</span></span></button>
+              <button type="button" class="coin inner" style="--a:0.0deg" onclick="chatWithHaroon('300 TikTok Coins (449 AFN)')" aria-label="300 TikTok Coins 449 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#fe2c55,#b3003b)"><b>300</b><small>COINS</small></span><span class="coin-price">449 AFN</span></span></button>
+              <button type="button" class="coin inner" style="--a:60.0deg" onclick="chatWithHaroon('500 TikTok Coins (599 AFN)')" aria-label="500 TikTok Coins 599 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#25c3b2,#0b7a75)"><b>500</b><small>COINS</small></span><span class="coin-price">599 AFN</span></span></button>
+              <button type="button" class="coin inner" style="--a:120.0deg" onclick="chatWithHaroon('700 TikTok Coins (799 AFN)')" aria-label="700 TikTok Coins 799 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#7b1fa2,#4527a0)"><b>700</b><small>COINS</small></span><span class="coin-price">799 AFN</span></span></button>
+              <button type="button" class="coin inner" style="--a:180.0deg" onclick="chatWithHaroon('1500 TikTok Coins (1549 AFN)')" aria-label="1500 TikTok Coins 1549 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#1877f2,#0d47a1)"><b>1500</b><small>COINS</small></span><span class="coin-price">1549 AFN</span></span></button>
+              <button type="button" class="coin inner" style="--a:240.0deg" onclick="chatWithHaroon('2000 TikTok Coins (1999 AFN)')" aria-label="2000 TikTok Coins 1999 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#ff8a00,#e65100)"><b>2000</b><small>COINS</small></span><span class="coin-price">1999 AFN</span></span></button>
+          </div>
+        </div>
+
+        <h2 class="shop-title">🛡️ Surfshark VPN</h2>
+        <p class="shop-hint">Tap a spinning price, then chat with me 👆</p>
+        <div class="pwheel" role="group" aria-label="Surfshark VPN prices">
+          <span class="pwheel-ring r1" aria-hidden="true"></span>
+          <span class="pwheel-ring r2" aria-hidden="true"></span>
+          <div class="pwheel-center" aria-hidden="true"><div class="shield">🛡️</div><span>Surfshark<br>VPN</span></div>
+          <div class="pwheel-spin">
+            <button type="button" class="pitem gold" style="--a:-90deg" onclick="chatWithHaroon('Surfshark VPN — 1 year (1200 AFN)')"><span class="pitem-in"><span class="pitem-dur">1 Year</span><span class="pitem-price">1200 <small>AFN</small></span></span></button>
+            <button type="button" class="pitem" style="--a:-18deg" onclick="chatWithHaroon('Surfshark VPN — 1 month (200 AFN)')"><span class="pitem-in"><span class="pitem-dur">1 Month</span><span class="pitem-price">200 <small>AFN</small></span></span></button>
+            <button type="button" class="pitem" style="--a:54deg" onclick="chatWithHaroon('Surfshark VPN — 2 months (300 AFN)')"><span class="pitem-in"><span class="pitem-dur">2 Months</span><span class="pitem-price">300 <small>AFN</small></span></span></button>
+            <button type="button" class="pitem" style="--a:126deg" onclick="chatWithHaroon('Surfshark VPN — 3 months (500 AFN)')"><span class="pitem-in"><span class="pitem-dur">3 Months</span><span class="pitem-price">500 <small>AFN</small></span></span></button>
+            <button type="button" class="pitem" style="--a:198deg" onclick="chatWithHaroon('Surfshark VPN — 6 months (800 AFN)')"><span class="pitem-in"><span class="pitem-dur">6 Months</span><span class="pitem-price">800 <small>AFN</small></span></span></button>
+          </div>
+        </div>
+
+<div class="svccard" id="svc-tiktok" data-svc="tiktok">
           <div class="svchead"><div class="svcicon ic-tt">🎵</div><div class="svctitle">TikTok Accounts</div></div>
           <p class="svcsub">America, London and other country accounts, made for you. Ask me in chat and I will tell you everything.</p>
           <button class="chatbtn" onclick="chatWithHaroon('a TikTok account')">💬 Chat with Haroon</button>
