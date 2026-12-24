@@ -648,7 +648,7 @@ window.sendMsg = async function () {
   inp.value = '';
   if (window.composerInput) window.composerInput();
   try { await sendRealMessage(v); }
-  catch (e) { inp.value = v; toast('Message not sent — check your internet and try again'); }
+  catch (e) { inp.value = v; toast('Message not sent: ' + (e.code || e.message || 'unknown')); }
 };
 
 const originalAttach = window.attachAction;

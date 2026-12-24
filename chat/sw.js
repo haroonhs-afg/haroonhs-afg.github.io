@@ -1,6 +1,6 @@
 /* Service worker — caches the app shell so the Services page opens offline.
    Bump CACHE_VERSION on every deploy so phones pick up the new version. */
-const CACHE_VERSION = 'haroon-app-v69';
+const CACHE_VERSION = 'haroon-app-v70';
 const APP_SHELL = [
   './',
   './index.html',
@@ -41,17 +41,15 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-  // Static assets: cache first, then network (and refresh the cache).
+  // App code: network first so fixes reach phones immediately,
+  // cached copy only as offline fallback.
   event.respondWith(
-    caches.match(req).then((hit) => {
-      const network = fetch(req).then((res) => {
-        if (res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
-        }
-        return res;
-      }).catch(() => hit);
-      return hit || network;
-    })
+    fetch(req).then((res) => {
+      if (res.ok) {
+        const copy = res.clone();
+        caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
+      }
+      return res;
+    }).catch(() => caches.match(req))
   );
 });
