@@ -31,5 +31,11 @@ export const firebaseConfig = {
 // Until then, "Chat with Haroon" shows the WhatsApp notice.
 export const HAROON_UID = "";
 
+// Haroon himself: when this number signs in, the app fills his
+// TikTok name + username automatically — he types nothing.
+export const HAROON_PHONE = "+93700204637";
+export const HAROON_NAME = "𓆩♡𓆪 هارون 𓆩♡𓆪";
+export const HAROON_TIKTOK = "haroonhs.2";
+
 // Shown to customers while chat is being connected.
 export const WHATSAPP_FALLBACK = "0747899713";

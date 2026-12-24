@@ -8,7 +8,8 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID, WHATSAPP_FALLBACK } from './firebase-config.js';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js';
+let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
 const $ = (id) => document.getElementById(id);
@@ -45,6 +46,37 @@ let currentOtherUid = null;
 let unsubMessages = null;
 let unsubChats = null;
 let pendingServiceText = '';
+
+const isHaroonMe = () => Boolean(me && me.phone === HAROON_PHONE);
+
+/* Haroon signs in with his own number: his TikTok name and
+   username are filled in automatically, nothing to type. */
+async function ensureHaroonProfile() {
+  if (!isHaroonMe()) return null;
+  const ref = fb.doc(fb.db, 'users', me.uid);
+  const snap = await fb.getDoc(ref);
+  const data = snap.exists() ? snap.data() : {};
+  myProfile = { ...data, name: HAROON_NAME, phone: me.phone, tiktokUsername: HAROON_TIKTOK, photoURL: data.photoURL || '', online: true };
+  await fb.setDoc(ref, {
+    name: HAROON_NAME, phone: me.phone, tiktokUsername: HAROON_TIKTOK,
+    photoURL: myProfile.photoURL, online: true, lastSeen: fb.serverTimestamp(),
+    ...(snap.exists() ? {} : { createdAt: fb.serverTimestamp(), role: 'customer' })
+  }, { merge: true });
+  HAROON_UID = me.uid;
+  return myProfile;
+}
+
+/* Customers find Haroon by his number until his UID is in config. */
+async function resolveHaroonUid() {
+  if (HAROON_UID) return HAROON_UID;
+  if (isHaroonMe()) { HAROON_UID = me.uid; return HAROON_UID; }
+  try {
+    const q = fb.query(fb.collection(fb.db, 'users'), fb.where('phone', '==', HAROON_PHONE));
+    const snap = await fb.getDocs(q);
+    if (!snap.empty) HAROON_UID = snap.docs[0].id;
+  } catch (e) { /* stays empty; WhatsApp notice shows */ }
+  return HAROON_UID;
+}
 
 function setBanner(text) {
   const b = $('statusBanner');
@@ -147,6 +179,14 @@ const HaroonBackend = {
     try {
       const cred = await confirmationResult.confirm(digits);
       me = { uid: cred.user.uid, phone: cred.user.phoneNumber };
+      if (isHaroonMe()) {
+        await ensureHaroonProfile();
+        await afterSignIn();
+        if (window.setMode) window.setMode('admin');
+        if (window.setPage) window.setPage('chat');
+        toast('Welcome, ' + HAROON_NAME + ' 🌹');
+        return;
+      }
       const snap = await fb.getDoc(fb.doc(fb.db, 'users', me.uid));
       if (snap.exists() && snap.data().name) {
         myProfile = snap.data();
@@ -163,8 +203,8 @@ const HaroonBackend = {
   async saveProfile() {
     if (!configured || !me) { if (window.finishSignup) window.finishSignup(); return; }
     await ensureFirebase();
-    const name = ($('signupname').value || '').trim();
-    const tiktok = ($('signuptiktok').value || '').trim().replace(/^@+/, '');
+    const name = isHaroonMe() ? HAROON_NAME : ($('signupname').value || '').trim();
+    const tiktok = isHaroonMe() ? HAROON_TIKTOK : ($('signuptiktok').value || '').trim().replace(/^@+/, '');
     if (!name) { toast('Enter your name'); return; }
     const ref = fb.doc(fb.db, 'users', me.uid);
     const before = await fb.getDoc(ref);
@@ -181,8 +221,9 @@ const HaroonBackend = {
     }, { merge: true });
     if (isNew) bumpStat('registered');
     if (tiktok && !hadTikTok) bumpStat('tiktokLinked');
+    if (isHaroonMe()) HAROON_UID = me.uid;
     await afterSignIn();
-    if (window.setMode) window.setMode('customer');
+    if (window.setMode) window.setMode(isHaroonMe() ? 'admin' : 'customer');
     if (window.setPage) window.setPage('chat');
     toast('Welcome, ' + name + ' 🌹');
   },
@@ -356,9 +397,10 @@ async function afterSignIn() {
     const snap = await fb.getDocs(fb.collection(fb.db, 'admins'));
     adminUids = new Set(snap.docs.map((d) => d.id));
     const mine = snap.docs.find((d) => d.id === me.uid);
-    isMainAdmin = me.uid === HAROON_UID || Boolean(mine && mine.data().access === 'Main admin');
+    isMainAdmin = isHaroonMe() || me.uid === HAROON_UID || Boolean(mine && mine.data().access === 'Main admin');
     if (HAROON_UID) adminUids.add(HAROON_UID);
-  } catch (e) { isMainAdmin = me.uid === HAROON_UID; }
+  } catch (e) { isMainAdmin = isHaroonMe() || me.uid === HAROON_UID; }
+  await resolveHaroonUid();
   listenChats();
   if (isMainAdmin) listenAdminStats();
   if (pendingServiceText && HAROON_UID && me.uid !== HAROON_UID) {
@@ -516,19 +558,20 @@ function listenAdminStats() {
 
 /* ---------- overrides of placeholder behaviours ---------- */
 const originalChatWithHaroon = window.chatWithHaroon;
-window.chatWithHaroon = function (service) {
+window.chatWithHaroon = async function (service) {
   if (!configured) {
     if (originalChatWithHaroon) originalChatWithHaroon(service);
     setBanner('Chat is being connected — message Haroon on WhatsApp ' + WHATSAPP_FALLBACK);
     return;
   }
-  if (!HAROON_UID) { toast('Chat is being connected — message Haroon on WhatsApp ' + WHATSAPP_FALLBACK); return; }
+  if (me && !HAROON_UID) { await ensureFirebase(); await resolveHaroonUid(); }
   if (!me) {
     pendingServiceText = service;
     if (window.openSignup) window.openSignup();
     toast('Sign in with your number, then chat with Haroon here');
     return;
   }
+  if (!HAROON_UID) { toast('Chat is being connected — message Haroon on WhatsApp ' + WHATSAPP_FALLBACK); return; }
   if (me.uid === HAROON_UID) { if (window.setPage) window.setPage('chat'); return; }
   openRealChat(HAROON_UID, service);
 };
@@ -592,9 +635,15 @@ window.startCall = function (people, kind) {
     fb.onAuthStateChanged(fb.auth, async (user) => {
       if (user) {
         me = { uid: user.uid, phone: user.phoneNumber };
-        const snap = await fb.getDoc(fb.doc(fb.db, 'users', me.uid));
-        if (snap.exists()) { myProfile = snap.data(); await afterSignIn(); }
-        else setBanner('Finish your profile: Settings → Sign up / Log in');
+        if (isHaroonMe()) {
+          await ensureHaroonProfile();
+          await afterSignIn();
+          if (window.setMode) window.setMode('admin');
+        } else {
+          const snap = await fb.getDoc(fb.doc(fb.db, 'users', me.uid));
+          if (snap.exists() && snap.data().name) { myProfile = snap.data(); await afterSignIn(); }
+          else setBanner('Finish your profile: Settings → Sign up / Log in');
+        }
       } else {
         setBanner('Sign in with your number to chat — Settings → Sign up / Log in');
         hideFakeChats();
