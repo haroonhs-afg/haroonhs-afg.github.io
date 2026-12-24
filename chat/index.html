@@ -500,6 +500,10 @@ body{color:var(--text)}
 .clockflag{font-size:14px;line-height:1.1}
 .clocktime{font-size:14px;font-weight:800;color:#fff;line-height:1.15;direction:ltr}
 .clocklabel{font-size:11px;font-weight:700;color:#f5c542;line-height:1.15}
+/* whatsapp channel spinning round logo */
+@keyframes waChannelSpin{0%{transform:rotateY(0deg) scale(1)}50%{transform:rotateY(180deg) scale(1.12)}100%{transform:rotateY(360deg) scale(1)}}
+@keyframes waChannelGlow{0%,100%{box-shadow:0 0 0 0 rgba(37,211,102,.55),0 4px 10px rgba(0,0,0,.25)}50%{box-shadow:0 0 0 9px rgba(37,211,102,0),0 4px 14px rgba(37,211,102,.65)}}
+.wa-round{animation:waChannelSpin 2.6s linear infinite,waChannelGlow 1.8s ease-in-out infinite;transform-style:preserve-3d}
 </style>
 </head>
 <body>
