@@ -182,7 +182,7 @@ const HaroonBackend = {
       if (isHaroonMe()) {
         await ensureHaroonProfile();
         await afterSignIn();
-        if (window.setMode) window.setMode('admin');
+        window.__haroonAdmin=true; if (window.setMode) window.setMode('admin');
         if (window.setPage) window.setPage('chat');
         toast('Welcome, ' + HAROON_NAME + ' 🌹');
         return;
@@ -191,7 +191,7 @@ const HaroonBackend = {
       if (snap.exists() && snap.data().name) {
         myProfile = snap.data();
         await afterSignIn();
-        if (window.setMode) window.setMode('customer');
+        window.__haroonAdmin=false; if (window.setMode) window.setMode('customer');
         if (window.setPage) window.setPage('chat');
         toast('Welcome back 🌹');
       } else {
@@ -223,7 +223,7 @@ const HaroonBackend = {
     if (tiktok && !hadTikTok) bumpStat('tiktokLinked');
     if (isHaroonMe()) HAROON_UID = me.uid;
     await afterSignIn();
-    if (window.setMode) window.setMode(isHaroonMe() ? 'admin' : 'customer');
+    window.__haroonAdmin=isHaroonMe(); if (window.setMode) window.setMode(isHaroonMe() ? 'admin' : 'customer');
     if (window.setPage) window.setPage('chat');
     toast('Welcome, ' + name + ' 🌹');
   },
@@ -638,7 +638,7 @@ window.startCall = function (people, kind) {
         if (isHaroonMe()) {
           await ensureHaroonProfile();
           await afterSignIn();
-          if (window.setMode) window.setMode('admin');
+          window.__haroonAdmin=true; if (window.setMode) window.setMode('admin');
         } else {
           const snap = await fb.getDoc(fb.doc(fb.db, 'users', me.uid));
           if (snap.exists() && snap.data().name) { myProfile = snap.data(); await afterSignIn(); }

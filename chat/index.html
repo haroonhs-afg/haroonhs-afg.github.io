@@ -1288,7 +1288,7 @@ function showScreen(id){
   document.getElementById('composer').classList.toggle('hidden',!conv);
   document.getElementById('bottomnav').classList.toggle('hidden',conv||id==='screen-call'||id==='screen-services');
   document.getElementById('maintop').classList.toggle('hidden',conv||id==='screen-call');
-  document.getElementById('modebar').classList.toggle('hidden',conv||id==='screen-call'||id==='screen-services');
+  document.getElementById('modebar').classList.toggle('hidden',!window.__haroonAdmin||conv||id==='screen-call'||id==='screen-services');
 }
 function syncNav(name){
   var bs=document.querySelectorAll('#bottomnav button');
@@ -1357,6 +1357,7 @@ function tab(name,btn){
   showScreen('screen-'+name);
 }
 function setMode(m){
+  if(m==='admin'&&!window.__haroonAdmin)m='customer'; /* My page + stats: Haroon only */
   mode=m;
   document.getElementById('mode-customer').classList.toggle('on',m==='customer');
   document.getElementById('mode-admin').classList.toggle('on',m==='admin');
