@@ -502,8 +502,9 @@ async function openRealChat(otherUid, prefill, existingChatId, displayName) {
   }
   // ensure chat doc exists
   const cref = fb.doc(fb.db, 'chats', currentChatId);
-  const snap = await fb.getDoc(cref);
-  if (!snap.exists()) {
+  let snap = null;
+  try { snap = await fb.getDoc(cref); } catch (e) { snap = null; }
+  if (!snap || !snap.exists()) {
     await fb.setDoc(cref, {
       members: [me.uid, otherUid],
       memberInfo: {
@@ -511,7 +512,7 @@ async function openRealChat(otherUid, prefill, existingChatId, displayName) {
         [otherUid]: { name: isHaroon ? '𓆩♡𓆪 هارون 𓆩♡𓆪' : (displayName || '') }
       },
       lastMessage: '', updatedAt: fb.serverTimestamp(), unread: { [me.uid]: 0, [otherUid]: 0 }
-    });
+    }, { merge: true });
   } else {
     fb.setDoc(cref, { unread: { [me.uid]: 0 } }, { merge: true }).catch(() => {});
   }
@@ -546,7 +547,8 @@ function listenMessages() {
           + '<br><button class="btn" style="margin-top:8px" onclick="HaroonBackend.shareScreen()">🖥️ Share screen</button>'
           + '<div class="time">' + time + '</div>';
       } else {
-        div.innerHTML = esc(m.text || '') + '<div class="time">' + time + (mine ? ' <span class="ticks">✓✓</span>' : '') + '</div>';
+        div.innerHTML = esc(m.text || '') + '<div class="time">' + time + (mine ? ' <span class="ticks">✓✓</span>' : '') + '</div>'
+          + (mine ? '<button title="Delete message" onclick="deleteOwnMessage(\'' + d.id + '\')" style="border:0;background:transparent;cursor:pointer;font-size:13px;opacity:.65;padding:2px 0 0">🗑️ Delete</button>' : '');
       }
       bg.appendChild(div);
     });
@@ -934,4 +936,18 @@ window.startCall = function (people, kind) {
   }
   if (configured && me && currentOtherUid) { startRealCall(kind === 'video' ? 'video' : 'voice'); return; }
   toast('Open the chat with that person first, then tap 📞 or 📹');
+};
+
+
+/* Delete your own message (Haroon can delete any in his chats once
+   the updated Firestore rules are published). */
+window.deleteOwnMessage = async function (messageId) {
+  if (!configured || !me || !currentChatId) return;
+  if (!confirm('Delete this message for everyone?')) return;
+  try {
+    await fb.deleteDoc(fb.doc(fb.db, 'chats', currentChatId, 'messages', messageId));
+    toast('Message deleted 🗑️');
+  } catch (e) {
+    toast('Delete needs the updated rules — ask Haroon');
+  }
 };
