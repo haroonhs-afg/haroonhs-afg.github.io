@@ -534,13 +534,13 @@ body{color:var(--text)}
 .o4-center{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:29%;aspect-ratio:1/1;border-radius:50%;border:3px solid #f5c542;box-shadow:0 10px 26px rgba(0,0,0,.28);z-index:2;background-size:cover;background-position:center}
 .o4-spin{position:absolute;inset:0;animation:orbit-spin 26s linear infinite;z-index:3}
 .o4-item{position:absolute;width:118px;transform:translate(-50%,-50%);background:none;border:0;padding:0;cursor:pointer;text-decoration:none;display:block}
-.o4-stack{display:flex;flex-direction:column;align-items:center;gap:5px;animation:orbit-rev 26s linear infinite}
+.o4-stack{display:flex;flex-direction:column;align-items:center;gap:5px;animation:orbit-spin 26s linear infinite reverse}
 .o4-icon{position:relative;width:54px;height:54px;border-radius:50%;overflow:visible;box-shadow:0 8px 20px rgba(0,0,0,.28);border:2.5px solid #fff;background:#000;display:flex;align-items:center;justify-content:center}
 .o4-icon img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
 .o4-fb{font-size:38px;font-weight:900;color:#fff;background:#1877f2;width:100%;height:100%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:Arial,sans-serif}
 .o4-label{background:#fff;border:1px solid #e3ece7;border-radius:999px;padding:3px 9px;font-size:11.5px;direction:ltr;unicode-bidi:isolate;font-weight:800;color:#07303e;white-space:nowrap;box-shadow:0 3px 10px rgba(20,40,28,.16)}
 .o4-dot{position:absolute;top:-2px;inset-inline-end:-2px;width:16px;height:16px;border-radius:50%;background:#fe2c55;border:2.5px solid #fff;z-index:4;animation:waDotPulse 1.2s ease-in-out infinite}
-@media (prefers-reduced-motion:reduce){.o4-spin{animation:orbit-spin 26s linear infinite!important}.o4-stack{animation:orbit-rev 26s linear infinite!important}}
+@media (prefers-reduced-motion:reduce){.o4-spin{animation:orbit-spin 26s linear infinite!important}.o4-stack{animation:orbit-spin 26s linear infinite reverse!important}}
 /* tiktok + facebook accounts: one frame, two halves */
 .duo-frame{display:flex;gap:10px;background:#fff;border:2px solid #f5c542;border-radius:22px;padding:10px;margin:14px 0;box-shadow:0 10px 26px rgba(20,40,28,.14)}
 .duo-frame .svccard{flex:1 1 0;min-width:0;margin:0;padding:12px 8px;display:flex;flex-direction:column}
