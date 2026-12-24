@@ -445,6 +445,25 @@ body{color:var(--text)}
 #svc-capcut{background:linear-gradient(135deg,#f1efff,#e6fbfb);border:2px solid #3b2d8f}
 #svc-capcut .svctitle{color:#241a63}
 #svc-capcut .chatbtn{background:linear-gradient(90deg,#0b0b12,#3b2d8f 55%,#00a8ad);color:#fff}
+/* whatsapp live money cards */
+.linkbtn{display:block;text-align:center;text-decoration:none;box-sizing:border-box}
+#svc-whatsapp{background:#e9f9ee;border:2px solid #25d366}
+#svc-whatsapp .svctitle{color:#075e54}
+#svc-whatsapp .chatbtn{background:#25d366;color:#fff}
+#svc-whatsapp .wa-channel-btn{background:#128c7e}
+.ic-wa{background:#25d366;color:#fff}
+.ic-wa svg{width:28px;height:28px;fill:#fff}
+#svc-live{background:linear-gradient(135deg,#fff0f4,#ffe9ec);border:2px solid #fe2c55}
+#svc-live .svctitle{color:#b3003b}
+#svc-live .chatbtn{background:linear-gradient(90deg,#000,#fe2c55);color:#fff}
+.ic-live{background:linear-gradient(135deg,#fe2c55,#b3003b);color:#fff}
+#svc-money{background:#fff8e6;border:2px solid #f5c542}
+#svc-money .svctitle{color:#7a5b00}
+.ic-money{background:linear-gradient(135deg,#f5c542,#d97706);color:#fff}
+.payrow{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #f0dfae;border-radius:14px;padding:11px 13px;margin-top:9px}
+.paytxt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:14.5px}
+.paytxt span{color:#54656f;font-size:13.5px}
+.copybtn{flex:none;background:#128c7e;color:#fff;border:0;border-radius:999px;padding:9px 16px;font-weight:800;cursor:pointer}
 </style>
 </head>
 <body>
@@ -502,7 +521,7 @@ body{color:var(--text)}
         <div class="coins-orbit" role="group" aria-label="TikTok Coins prices">
           <span class="coins-ring outer" aria-hidden="true"></span>
           <span class="coins-ring inner" aria-hidden="true"></span>
-          <div class="coins-center haroon-photo" role="img" aria-label="Haroon profile photo"></div>
+          <div class="coins-center haroon-photo-prev" role="img" aria-label="Haroon profile photo"></div>
           <div class="coins-spin-outer">
               <button type="button" class="coin outer" style="--a:-90.0deg" onclick="chatWithHaroon('1000 TikTok Coins (1099 AFN)')" aria-label="1000 TikTok Coins 1099 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#f6c453,#d97706)"><b>1000</b><small>COINS</small></span><span class="coin-price">1099 AFN</span></span></button>
               <button type="button" class="coin outer" style="--a:-38.6deg" onclick="chatWithHaroon('3000 TikTok Coins (2989 AFN)')" aria-label="3000 TikTok Coins 2989 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#fe2c55,#b3003b)"><b>3000</b><small>COINS</small></span><span class="coin-price">2989 AFN</span></span></button>
@@ -553,13 +572,28 @@ body{color:var(--text)}
           <button class="chatbtn" onclick="chatWithHaroon('a Facebook account')">💬 Chat with Haroon</button>
         </div>
 
-        <div class="svccard hidden" id="svc-capcut" data-svc="capcut">
-          <div class="svchead"><div class="svcicon ic-cap">✂️</div><div class="svctitle">CapCut Pro</div></div>
-          <p class="svcsub">CapCut Pro for your videos, with all Pro features open.</p>
-          <button class="chatbtn" onclick="chatWithHaroon('CapCut Pro')">💬 Chat with Haroon</button>
+        
+        <div class="svccard" id="svc-whatsapp">
+          <div class="svchead"><div class="svcicon ic-wa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5s.8 1.9.8 2c.1.1.1.3 0 .5-.3.6-.6.8-.4 1.1.7 1.2 1.6 2 2.8 2.6.3.2.5.1.7-.1l.9-1c.2-.3.4-.2.7-.1l2 .9c.3.2.5.3.6.4 0 .1 0 .7-.2 1.2Z"/></svg></div><div class="svctitle">WhatsApp</div></div>
+          <p class="svcsub">په WhatsApp کې تماس راسره ونیسه</p>
+          <a class="chatbtn linkbtn" href="https://wa.me/93747899713" target="_blank" rel="noopener">💬 WhatsApp — 0747899713</a>
+          <a class="chatbtn linkbtn wa-channel-btn" href="https://whatsapp.com/channel/0029Vb8hwmp3WHTOBiRjRL0Z" target="_blank" rel="noopener">📢 زما د WhatsApp چینل</a>
         </div>
 
-              </div>
+        <div class="svccard" id="svc-live">
+          <div class="svchead"><div class="svcicon ic-live">🔴</div><div class="svctitle">TikTok Live</div></div>
+          <p class="svcsub">د TikTok Live پروګرام هم زموږ سره موجود دی</p>
+          <button class="chatbtn" onclick="chatWithHaroon('TikTok Live program')">💬 Chat with Haroon</button>
+        </div>
+
+        <div class="svccard" id="svc-money">
+          <div class="svchead"><div class="svcicon ic-money">💳</div><div class="svctitle">پیسې او حسابونه</div></div>
+          <div class="payrow"><div class="paytxt"><b>حساب پے (HesabPay)</b><span>محمد ایوب ایوبي — <span dir="ltr">0700204637</span></span></div><button class="copybtn" onclick="copyNum('0700204637')">کاپي</button></div>
+          <div class="payrow"><div class="paytxt"><b>جاز کیش (JazzCash) — پاکستان</b><span><span dir="ltr">HIKMAT ULLAH</span> — <span dir="ltr">03032454309</span></span></div><button class="copybtn" onclick="copyNum('03032454309')">کاپي</button></div>
+          <div class="payrow"><div class="paytxt"><b>سپهر کارت (Sepehr Card) — ایران</b><span>بانک صادرات ایران — عبدالحق مرادی — <span dir="ltr">6037697673573868</span></span></div><button class="copybtn" onclick="copyNum('6037697673573868')">کاپي</button></div>
+          <p class="svcsub" style="margin-top:10px">نوټ: د پیسو له لیږلو وروسته د رسید عکس پر WhatsApp راولیږه</p>
+        </div>
+      </div>
     </section>
     <!-- CHATS -->
     <section class="screen" id="screen-chats">
@@ -1924,6 +1958,7 @@ function confirmLinkDevice(how){
 }
 renderAdmins();
 renderDevices();
+function copyNum(n){if(navigator.clipboard)navigator.clipboard.writeText(n);toast('کاپي شو: '+n);}
 </script>
 <script type="module" src="app-backend.js"></script>
 <button id="installfab" class="installfab" onclick="installApp()">⬇️ Install app</button>
