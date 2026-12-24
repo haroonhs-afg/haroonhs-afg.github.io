@@ -47,7 +47,7 @@ let unsubMessages = null;
 let unsubChats = null;
 let pendingServiceText = '';
 
-const isHaroonMe = () => Boolean(me && me.phone === HAROON_PHONE);
+const isHaroonMe = () => Boolean(me && me.phoneVerified && me.phone === HAROON_PHONE);
 
 /* Haroon signs in with his own number: his TikTok name and
    username are filled in automatically, nothing to type. */
@@ -168,7 +168,28 @@ const HaroonBackend = {
       if (window.signupStep) window.signupStep(2);
       toast('SMS code sent to ' + phone);
     } catch (e) {
-      toast('Could not send the code. Check the number and try again.');
+      /* SMS to Afghanistan is not reaching phones (free Firebase SMS).
+         Customers continue with name + number, no code needed, so they
+         can still message Haroon. Haroon's own number always needs
+         his code, so nobody can enter as Haroon this way. */
+      if (phone === HAROON_PHONE) { toast('Enter your code, Haroon — tap Send code again'); return; }
+      try {
+        const cred = await fb.signInAnonymously(fb.auth);
+        me = { uid: cred.user.uid, phone, phoneVerified: false };
+        const snap = await fb.getDoc(fb.doc(fb.db, 'users', me.uid));
+        if (snap.exists() && snap.data().name) {
+          myProfile = snap.data();
+          await afterSignIn();
+          window.__haroonAdmin=false; if (window.setMode) window.setMode('customer');
+          if (window.setPage) window.setPage('chat');
+          toast('Welcome back 🌹');
+        } else {
+          if (window.signupStep) window.signupStep(3);
+          toast('No code needed — write your name and tap Continue');
+        }
+      } catch (e2) {
+        toast('Could not send the code. Check the number and try again.');
+      }
     }
   },
 
@@ -178,7 +199,7 @@ const HaroonBackend = {
     if (digits.length < 6) { toast('Enter the 6-digit code'); return; }
     try {
       const cred = await confirmationResult.confirm(digits);
-      me = { uid: cred.user.uid, phone: cred.user.phoneNumber };
+      me = { uid: cred.user.uid, phone: cred.user.phoneNumber, phoneVerified: true };
       if (isHaroonMe()) {
         await ensureHaroonProfile();
         await afterSignIn();
@@ -299,6 +320,7 @@ async function ensureFirebase() {
     storage: stMod.getStorage(app),
     RecaptchaVerifier: authMod.RecaptchaVerifier,
     signInWithPhoneNumber: authMod.signInWithPhoneNumber,
+    signInAnonymously: authMod.signInAnonymously,
     onAuthStateChanged: authMod.onAuthStateChanged,
     doc: fsMod.doc, getDoc: fsMod.getDoc, setDoc: fsMod.setDoc, deleteDoc: fsMod.deleteDoc,
     collection: fsMod.collection, addDoc: fsMod.addDoc, query: fsMod.query, where: fsMod.where,
@@ -634,14 +656,14 @@ window.startCall = function (people, kind) {
     setBanner('Connecting chat…');
     fb.onAuthStateChanged(fb.auth, async (user) => {
       if (user) {
-        me = { uid: user.uid, phone: user.phoneNumber };
+        me = { uid: user.uid, phone: user.phoneNumber, phoneVerified: Boolean(user.phoneNumber) };
         if (isHaroonMe()) {
           await ensureHaroonProfile();
           await afterSignIn();
           window.__haroonAdmin=true; if (window.setMode) window.setMode('admin');
         } else {
           const snap = await fb.getDoc(fb.doc(fb.db, 'users', me.uid));
-          if (snap.exists() && snap.data().name) { myProfile = snap.data(); await afterSignIn(); }
+          if (snap.exists() && snap.data().name) { myProfile = snap.data(); if (!me.phone) me.phone = myProfile.phone || null; await afterSignIn(); }
           else setBanner('Finish your profile: Settings → Sign up / Log in');
         }
       } else {
