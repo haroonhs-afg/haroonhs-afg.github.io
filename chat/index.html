@@ -371,6 +371,14 @@ body{color:var(--text)}
 .top.coverhead>.coverbg,.top.coverhead>.coverveil{position:absolute!important;inset:0!important}
 .top.coverhead{min-height:215px!important}
 .coverveil{background:linear-gradient(180deg,rgba(4,32,26,.05) 0,transparent 45%,rgba(4,32,26,.45) 100%)!important}
+/* orbit always spins */
+.orbit-spin{animation:orbit-spin 24s linear infinite!important;animation-play-state:running!important}
+.orb-stack{animation:orbit-rev 24s linear infinite!important;animation-play-state:running!important}
+.orbit-ring-line.r1{animation:orbit-spin 36s linear infinite!important;animation-play-state:running!important}
+.orbit-ring-line.r2{animation:orbit-rev 44s linear infinite!important;animation-play-state:running!important}
+.orbit-ring-line.r3{animation:orbit-spin 60s linear infinite!important;animation-play-state:running!important}
+.orbit:hover .orbit-spin,.orbit:focus-within .orbit-spin,.orbit:hover .orb-stack,.orbit:focus-within .orb-stack,.orbit:hover .orbit-ring-line.r1{animation-play-state:running!important}
+@media (prefers-reduced-motion:reduce){.orbit-spin{animation:orbit-spin 24s linear infinite!important}.orb-stack{animation:orbit-rev 24s linear infinite!important}.orbit-ring-line.r1{animation:orbit-spin 36s linear infinite!important}.orbit-ring-line.r2{animation:orbit-rev 44s linear infinite!important}}
 </style>
 </head>
 <body>
