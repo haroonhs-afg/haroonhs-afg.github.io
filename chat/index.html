@@ -469,6 +469,9 @@ body{color:var(--text)}
 .bismillah-text{font-family:"Amiri","Scheherazade New","Traditional Arabic",serif;font-size:clamp(26px,7.5vw,38px);font-weight:700;line-height:1.5;color:#f5c542;text-shadow:0 2px 10px rgba(0,0,0,.45);text-align:center;white-space:nowrap}
 .bismillah-line{flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,transparent,#f5c542,transparent);min-width:18px}
 .soonbadge{flex:none;background:#fef3c7;color:#92400e;border:1px solid #f5c542;border-radius:999px;padding:8px 13px;font-weight:800;font-size:13px}
+/* bismillah on cover photo */
+.top.coverhead>.bismillah-cover{position:absolute;top:12px;left:12px;right:12px;z-index:3;display:flex;align-items:center;gap:10px;justify-content:center;padding:9px 14px;border-radius:999px;background:linear-gradient(135deg,rgba(4,47,38,.72),rgba(11,122,117,.55),rgba(4,47,38,.72));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 0 0 1.5px rgba(245,197,66,.75);pointer-events:none}
+.bismillah-cover .bismillah-text{font-size:clamp(22px,6.4vw,32px)}
 </style>
 </head>
 <body>
@@ -476,6 +479,7 @@ body{color:var(--text)}
   <div class="top coverhead" id="maintop" title="Tap the background to change background photo" onclick="if(event.target===this||event.target.classList.contains('coverbg')||event.target.classList.contains('coverveil'))pickPhoto('cover')">
     <div class="coverbg" aria-hidden="true"></div>
     <div class="coverveil" aria-hidden="true"></div>
+    <div class="bismillah-cover" dir="rtl" lang="ar"><span class="bismillah-line"></span><span class="bismillah-text">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span><span class="bismillah-line"></span></div>
     <div class="ava haroon-photo-prev bigava" role="button" title="Change profile photo" aria-label="Haroon profile photo — tap to change profile photo" onclick="pickPhoto('profile')"></div>
     <div class="headname"><h1><span class="haroonname"><span class="hornament" aria-hidden="true">𓆩♡𓆪</span><span class="hname-txt">هارون</span><span class="hornament" aria-hidden="true">𓆩♡𓆪</span></span></h1><small><a class="ttlink" href="https://www.tiktok.com/@haroonhs.2" target="_blank" rel="noopener" onclick="event.stopPropagation()">@haroonhs.2</a></small></div>
     <div class="sp"></div>
@@ -495,7 +499,6 @@ body{color:var(--text)}
     <!-- PAGE 1: SERVICES (opens first) -->
     <section class="screen active" id="screen-services">
       <div class="svcwrap">
-        <div class="bismillah" dir="rtl" lang="ar"><span class="bismillah-line"></span><span class="bismillah-text">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span><span class="bismillah-line"></span></div>
         <p class="svcintro">Welcome 🌹 These are my services. Choose one, then tap <b>Chat with Haroon</b> and talk with me here in the app.</p>
         <div class="orbitstage">
           <div class="orbit" id="svc-orbit">
