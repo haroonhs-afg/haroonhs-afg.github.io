@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=71';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=72';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -578,7 +578,7 @@ function listenMessages() {
           + '<div class="time">' + time + '</div>';
       } else {
         div.innerHTML = esc(m.text || '') + '<div class="time">' + time + (mine ? ' <span class="ticks">✓✓</span>' : '') + '</div>'
-          + (mine ? '<button title="Delete message" onclick="deleteOwnMessage(\'' + d.id + '\')" style="border:0;background:transparent;cursor:pointer;font-size:13px;opacity:.65;padding:2px 0 0">🗑️ Delete</button>' : '');
+          + (mine ? '<button title="Delete message" onclick="deleteOwnMessage(\'' + d.id + '\',this)" style="border:0;background:transparent;cursor:pointer;font-size:13px;opacity:.65;padding:2px 0 0">🗑️ Delete</button>' : '');
       }
       bg.appendChild(div);
     });
@@ -972,9 +972,14 @@ window.startCall = function (people, kind) {
 
 /* Delete your own message (Haroon can delete any in his chats once
    the updated Firestore rules are published). */
-window.deleteOwnMessage = async function (messageId) {
+window.deleteOwnMessage = async function (messageId, btn) {
   if (!configured || !me || !currentChatId) return;
-  if (!confirm('Delete this message for everyone?')) return;
+  if (btn && !btn.dataset.armed) {
+    btn.dataset.armed = '1';
+    btn.textContent = '🗑️ Tap again to delete';
+    setTimeout(() => { if (btn.isConnected) { delete btn.dataset.armed; btn.textContent = '🗑️ Delete'; } }, 4000);
+    return;
+  }
   try {
     await fb.deleteDoc(fb.doc(fb.db, 'chats', currentChatId, 'messages', messageId));
     toast('Message deleted 🗑️');
