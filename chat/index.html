@@ -379,6 +379,8 @@ body{color:var(--text)}
 .orbit-ring-line.r3{animation:orbit-spin 60s linear infinite!important;animation-play-state:running!important}
 .orbit:hover .orbit-spin,.orbit:focus-within .orbit-spin,.orbit:hover .orb-stack,.orbit:focus-within .orb-stack,.orbit:hover .orbit-ring-line.r1{animation-play-state:running!important}
 @media (prefers-reduced-motion:reduce){.orbit-spin{animation:orbit-spin 24s linear infinite!important}.orb-stack{animation:orbit-rev 24s linear infinite!important}.orbit-ring-line.r1{animation:orbit-spin 36s linear infinite!important}.orbit-ring-line.r2{animation:orbit-rev 44s linear infinite!important}}
+/* all services and prices visible */
+.svccard.hidden{display:block!important}
 </style>
 </head>
 <body>
@@ -460,7 +462,7 @@ body{color:var(--text)}
         <div class="svccard hidden" id="svc-coins" data-svc="coins">
           <div class="svchead"><div class="svcicon ic-coins">🪙</div><div class="svctitle">TikTok Coins</div></div>
           <p class="svcsub">TikTok Coins for gifts in LIVE. Tap the coins you want, or chat with me first.</p>
-          <details>
+          <details open>
             <summary>🪙 See all coin prices ▾</summary>
             <div class="coingrid">
             <button class="coinbtn" onclick="chatWithHaroon('100 TikTok Coins (199 AFN)')">🪙 100 Coins<b>199 AFN</b></button>
