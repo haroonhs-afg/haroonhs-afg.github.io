@@ -465,9 +465,6 @@ body{color:var(--text)}
           </div>
           <div class="orbit-name"><span class="haroonname"><span class="hornament" aria-hidden="true">𓆩♡𓆪</span><span class="hname-txt">هارون</span><span class="hornament" aria-hidden="true">𓆩♡𓆪</span></span><br><a class="ttlink" href="https://www.tiktok.com/@haroonhs.2" target="_blank" rel="noopener" onclick="event.stopPropagation()">@haroonhs.2</a></div>
           <p class="orbit-hint">Tap a service going around my photo 👆</p>
-          <button class="sharebtn" style="margin-bottom:10px;background:linear-gradient(135deg,#fe2c55,#7b1fa2 55%,#1565c0)" onclick="openColors()">🎨 Colors — choose your own color</button>
-          <button class="sharebtn" onclick="shareApp()">📤 Share app</button>
-          <p class="sharenote">Tap Share app, then choose Quick Share, WhatsApp, Bluetooth or Zapya. Your friend opens the link and installs the app.</p>
         </div>
 
 
@@ -512,7 +509,11 @@ body{color:var(--text)}
           </div>
         </div>
 
-<div class="svccard" id="svc-tiktok" data-svc="tiktok">
+          <button class="sharebtn" style="margin-bottom:10px;background:linear-gradient(135deg,#fe2c55,#7b1fa2 55%,#1565c0)" onclick="openColors()">🎨 Colors — choose your own color</button>
+          <button class="sharebtn" onclick="shareApp()">📤 Share app</button>
+          <p class="sharenote">Tap Share app, then choose Quick Share, WhatsApp, Bluetooth or Zapya. Your friend opens the link and installs the app.</p>
+
+        <div class="svccard" id="svc-tiktok" data-svc="tiktok">
           <div class="svchead"><div class="svcicon ic-tt">🎵</div><div class="svctitle">TikTok Accounts</div></div>
           <p class="svcsub">America, London and other country accounts, made for you. Ask me in chat and I will tell you everything.</p>
           <button class="chatbtn" onclick="chatWithHaroon('a TikTok account')">💬 Chat with Haroon</button>
@@ -1204,6 +1205,7 @@ function setMode(m){
   document.getElementById('mode-customer').classList.toggle('on',m==='customer');
   document.getElementById('mode-admin').classList.toggle('on',m==='admin');
   if(typeof renderYourProfile==='function')renderYourProfile();
+  if(page==='services')return; /* stay on Services: page must not flip away from spinning shops */
   if(m==='admin'){showScreen('screen-admin');toast('My page — only you can create a group call');}
   else{showScreen('screen-'+lastTab);syncNav(lastTab);}
 }
