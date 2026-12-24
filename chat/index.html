@@ -471,7 +471,14 @@ body{color:var(--text)}
 .soonbadge{flex:none;background:#fef3c7;color:#92400e;border:1px solid #f5c542;border-radius:999px;padding:8px 13px;font-weight:800;font-size:13px}
 /* bismillah on cover photo */
 .top.coverhead>.bismillah-cover{position:absolute;top:12px;left:12px;right:12px;z-index:3;display:flex;align-items:center;gap:10px;justify-content:center;padding:9px 14px;border-radius:999px;background:linear-gradient(135deg,rgba(4,47,38,.72),rgba(11,122,117,.55),rgba(4,47,38,.72));backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(0,0,0,.35),inset 0 0 0 1.5px rgba(245,197,66,.75);pointer-events:none}
-.bismillah-cover .bismillah-text{font-size:clamp(22px,6.4vw,32px)}
+.bismillah-cover .bismillah-text{font-size:clamp(15px,4.4vw,21px)}
+.top.coverhead>.bismillah-cover{top:8px;left:50%;right:auto;transform:translateX(-50%);width:max-content;max-width:94%;padding:5px 14px}
+/* round payment logos */
+.paylogo{flex:none;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:0 4px 12px rgba(0,0,0,.18);border:2px solid #fff}
+.paylogo img{width:100%;height:100%;object-fit:cover;display:block}
+.paylogo-hesab{background:#fff}
+.paylogo-binance{background:#1e2329}
+.paylogo-momo{background:#a50064;color:#ffd200;font-weight:900;font-size:13px;letter-spacing:.2px}
 </style>
 </head>
 <body>
@@ -530,7 +537,7 @@ body{color:var(--text)}
         <div class="coins-orbit" role="group" aria-label="TikTok Coins prices">
           <span class="coins-ring outer" aria-hidden="true"></span>
           <span class="coins-ring inner" aria-hidden="true"></span>
-          <div class="coins-center haroon-photo-prev" role="img" aria-label="Haroon profile photo"></div>
+          <div class="coins-center haroon-photo-prev" style="background-image:var(--haroon-photo-prev);background-size:cover;background-position:center;width:31%;z-index:6" role="img" aria-label="Haroon profile photo"></div>
           <div class="coins-spin-outer">
               <button type="button" class="coin outer" style="--a:-90.0deg" onclick="chatWithHaroon('1000 TikTok Coins (1099 AFN)')" aria-label="1000 TikTok Coins 1099 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#f6c453,#d97706)"><b>1000</b><small>COINS</small></span><span class="coin-price">1099 AFN</span></span></button>
               <button type="button" class="coin outer" style="--a:-38.6deg" onclick="chatWithHaroon('3000 TikTok Coins (2989 AFN)')" aria-label="3000 TikTok Coins 2989 AFN"><span class="coin-stack"><span class="coin-in" style="background:linear-gradient(135deg,#fe2c55,#b3003b)"><b>3000</b><small>COINS</small></span><span class="coin-price">2989 AFN</span></span></button>
@@ -599,8 +606,8 @@ body{color:var(--text)}
         <div class="svccard" id="svc-money">
           <div class="svchead"><div class="svcicon ic-money">💳</div><div class="svctitle">پیسې او حسابونه</div></div>
           <div class="payrow"><div class="paytxt"><b>حساب پے (HesabPay)</b><span>محمد ایوب ایوبي — <span dir="ltr">0700204637</span></span></div><button class="copybtn" onclick="copyNum('0700204637')">کاپي</button></div>
-          <div class="payrow"><div class="paytxt"><b>مومو (MoMo)</b><span>MoMo او Binance به هم ډېر ژر اضافه شي</span></div><span class="soonbadge">ژر راځي</span></div>
-          <div class="payrow"><div class="paytxt"><b>بایننس (Binance)</b><span>MoMo او Binance به هم ډېر ژر اضافه شي</span></div><span class="soonbadge">ژر راځي</span></div>
+          <div class="payrow"><span class="paylogo paylogo-momo">MoMo</span><div class="paytxt"><b>مومو (MoMo)</b><span>MoMo او Binance به هم ډېر ژر اضافه شي</span></div><span class="soonbadge">ژر راځي</span></div>
+          <div class="payrow"><span class="paylogo paylogo-binance" aria-hidden="true"><svg width="28" height="28" viewBox="0 0 100 100"><g fill="#f0b90b"><rect x="38" y="38" width="24" height="24" transform="rotate(45 50 50)"/><rect x="38" y="6" width="24" height="24" transform="rotate(45 50 18)"/><rect x="38" y="70" width="24" height="24" transform="rotate(45 50 82)"/><rect x="6" y="38" width="24" height="24" transform="rotate(45 18 50)"/><rect x="70" y="38" width="24" height="24" transform="rotate(45 82 50)"/></g></svg></span><div class="paytxt"><b>بایننس (Binance)</b><span>MoMo او Binance به هم ډېر ژر اضافه شي</span></div><span class="soonbadge">ژر راځي</span></div>
           <p class="svcsub" style="margin-top:10px">نوټ: د پیسو له لیږلو وروسته د رسید عکس پر WhatsApp راولیږه</p>
         </div>
       </div>
