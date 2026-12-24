@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=71';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -86,7 +86,37 @@ function setBanner(text) {
   b.textContent = text;
 }
 
+
+/* Sample/demo people (Ahmad, Mohammad, Omar, fake groups/lists) must
+   NEVER show in the real app — customers only see their own chats. */
+function hideSampleData() {
+  try {
+    if (Array.isArray(window.LISTS)) window.LISTS.length = 0;
+    if (Array.isArray(window.PEOPLE)) {
+      const keep = window.PEOPLE.filter((x) => x && (x.name === 'Haroon' || String(x.name || '').includes('هارون')));
+      window.PEOPLE.length = 0; keep.forEach((x) => window.PEOPLE.push(x));
+    }
+    if (Array.isArray(window.ADMINS)) window.ADMINS.length = 0;
+    if (!document.getElementById('hide-sample-css')) {
+      const st = document.createElement('style');
+      st.id = 'hide-sample-css';
+      st.textContent =
+        '#screen-chats .chatrow:not(.real),#screen-chats .archived,'
+        + '#screen-communities .row,#screen-communities .card,'
+        + '#screen-updates .row,#screen-updates .statusitem:not(#mystatus),'
+        + '#screen-calls .row:not(:first-of-type),#screen-calls .section'
+        + '{display:none!important}';
+      document.head.appendChild(st);
+    }
+    const lb = $('lists-body');
+    if (lb && !lb.dataset.real) { lb.innerHTML = '<div class="pad"><p style="color:var(--muted)">No lists yet.</p></div>'; }
+    if (typeof window.renderContacts === 'function') window.renderContacts();
+    if (typeof window.renderLists === 'function') window.renderLists();
+  } catch (e) {}
+}
+
 function hideFakeChats() {
+  hideSampleData();
   document.querySelectorAll('#screen-chats .chatrow').forEach((r) => { r.style.display = 'none'; });
   const chats = $('screen-chats');
   if (chats && !$('chat-notice')) {
@@ -690,6 +720,7 @@ window.startCall = function (people, kind) {
     hideFakeChats();
     return;
   }
+  hideSampleData();
   try {
     await ensureFirebase();
     setBanner('Connecting chat…');
