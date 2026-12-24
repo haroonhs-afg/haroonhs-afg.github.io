@@ -356,6 +356,9 @@ body{color:var(--text)}
 @keyframes orbit-spin{to{transform:rotate(360deg)}}
 @keyframes orbit-rev{to{transform:rotate(-360deg)}}
 @media (prefers-reduced-motion:reduce){.orbit-spin,.orb-stack,.orbit-ring-line.r1,.orbit-ring-line.r2{animation:none}}
+/* Haroon photo must win over green avatar placeholder */
+.ava.haroon-photo{background-image:var(--haroon-photo)!important;background-size:cover!important;background-position:center!important;background-color:transparent!important;background-repeat:no-repeat!important}
+.coverbg{background-image:var(--cover-photo,var(--haroon-photo))!important;background-size:cover!important;background-position:center 52%!important;background-repeat:no-repeat!important}
 </style>
 </head>
 <body>
