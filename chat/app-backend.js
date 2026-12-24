@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=74';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=75';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -381,6 +381,26 @@ async function ensureFirebase() {
   return fb;
 }
 
+
+/* Storage may not be set up on the free project: fall back to a
+   data URI inside the message so voice/photo/file still send. */
+async function uploadOrDataUri(file, path) {
+  try {
+    return await Promise.race([
+      uploadPhoto(file, path),
+      new Promise((_, rej) => setTimeout(() => rej(new Error('storage-timeout')), 8000))
+    ]);
+  } catch (e) {
+    if (file.size > 750000) throw new Error('file-too-big');
+    return await new Promise((resolve, reject) => {
+      const r = new FileReader();
+      r.onload = () => resolve(r.result);
+      r.onerror = reject;
+      r.readAsDataURL(file);
+    });
+  }
+}
+
 async function uploadPhoto(file, path) {
   const r = fb.ref(fb.storage, path);
   await fb.uploadBytes(r, file, { contentType: file.type || 'image/jpeg' });
@@ -705,7 +725,7 @@ window.attachAction = function (kind) {
       if (!file) return;
       toast('Sending photo…');
       try {
-        const url = await uploadPhoto(file, 'chatPhotos/' + currentChatId + '/' + me.uid + '/' + Date.now() + '-' + file.name.replace(/[^\w.-]/g, '_'));
+        const url = await uploadOrDataUri(file, 'chatPhotos/' + currentChatId + '/' + me.uid + '/' + Date.now() + '-' + file.name.replace(/[^\w.-]/g, '_'));
         await sendRealMessage('', url);
       } catch (e) { toast('Photo not sent — check your internet and try again'); }
     };
@@ -1089,7 +1109,8 @@ window.sendOrMic = async function () {
     voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) { toast('Allow microphone to record'); return; }
   voiceChunks = [];
-  voiceRecorder = new MediaRecorder(voiceStream);
+  voiceRecorder = new MediaRecorder(voiceStream, { audioBitsPerSecond: 12000 });
+  setTimeout(() => { if (voiceRecorder && voiceRecorder.state === 'recording') voiceRecorder.stop(); }, 60000);
   voiceRecorder.ondataavailable = (e) => { if (e.data.size) voiceChunks.push(e.data); };
   voiceRecorder.onstop = async () => {
     btn.textContent = '🎤';
@@ -1099,7 +1120,7 @@ window.sendOrMic = async function () {
     const file = new File([blob], 'voice-' + Date.now() + '.' + ext, { type: blob.type });
     toast('Sending voice message…');
     try {
-      const url = await uploadPhoto(file, 'chatPhotos/' + currentChatId + '/' + me.uid + '/' + file.name);
+      const url = await uploadOrDataUri(file, 'chatPhotos/' + currentChatId + '/' + me.uid + '/' + file.name);
       await sendRealMessage('🎤 Voice message', url);
     } catch (e) { toast('Voice not sent: ' + (e.code || e.message || 'storage')); }
   };
@@ -1156,7 +1177,7 @@ window.attachAction = async function (kind) {
       if (!file) return;
       toast('Sending ' + file.name + '…');
       try {
-        const url = await uploadPhoto(file, 'chatPhotos/' + currentChatId + '/' + me.uid + '/' + Date.now() + '-' + file.name.replace(/[^\w.-]/g, '_'));
+        const url = await uploadOrDataUri(file, 'chatPhotos/' + currentChatId + '/' + me.uid + '/' + Date.now() + '-' + file.name.replace(/[^\w.-]/g, '_'));
         await sendRealMessage((kind === 'Audio' ? '🎵 ' : '📄 ') + file.name, url);
       } catch (e) { toast('File not sent: ' + (e.code || e.message || 'storage')); }
     };
