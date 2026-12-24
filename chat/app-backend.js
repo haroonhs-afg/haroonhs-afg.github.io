@@ -160,6 +160,26 @@ const HaroonBackend = {
     const num = ($('pnumber').value || '').replace(/[\s-]/g, '').replace(/^0+/, '');
     if (!num) { toast('Enter your phone number'); return; }
     const phone = (cc.startsWith('+') ? cc : '+' + cc) + num;
+    /* Customers: no SMS at all (codes do not reach Afghan numbers).
+       Name + number straight in. Only Haroon's own number uses his code. */
+    if (phone !== HAROON_PHONE) {
+      try {
+        const cred = await fb.signInAnonymously(fb.auth);
+        me = { uid: cred.user.uid, phone, phoneVerified: false };
+        const snap = await fb.getDoc(fb.doc(fb.db, 'users', me.uid));
+        if (snap.exists() && snap.data().name) {
+          myProfile = snap.data();
+          await afterSignIn();
+          window.__haroonAdmin=false; if (window.setMode) window.setMode('customer');
+          if (window.setPage) window.setPage('chat');
+          toast('Welcome back 🌹');
+        } else {
+          if (window.signupStep) window.signupStep(3);
+          toast('No code needed — write your name and tap Continue');
+        }
+      } catch (e) { toast('Check your internet and tap Send code again'); }
+      return;
+    }
     try {
       if (!window.__recaptcha) {
         window.__recaptcha = new fb.RecaptchaVerifier(fb.auth, 'recaptcha-container', { size: 'invisible' });
