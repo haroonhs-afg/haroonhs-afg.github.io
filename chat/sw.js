@@ -1,6 +1,6 @@
 /* Service worker — caches the app shell so the Services page opens offline.
    Bump CACHE_VERSION on every deploy so phones pick up the new version. */
-const CACHE_VERSION = 'haroon-app-v45';
+const CACHE_VERSION = 'haroon-app-v46';
 const APP_SHELL = [
   './',
   './index.html',
