@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=81';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=82';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -1663,4 +1663,71 @@ window.__shareScreenInCall = () => shareScreenInCall();
     if(ov.style.display==='none') stopMeter();
   });
   obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+})();
+
+/* v82: Chat tab opens at top (two-photos hero visible), real customer names
+   instead of "Customer", hide our test chats and empty chats from the list. */
+(function v82(){
+  const nameCache=new Map();
+  const obs=new MutationObserver(()=>{
+    document.querySelectorAll('#screen-chats .chatrow.real').forEach(row=>{
+      const nameEl=row.querySelector('.name');
+      const subEl=row.querySelector('.sub');
+      const name=nameEl?nameEl.textContent.trim():'';
+      if(name==='Muse Test'||name==='Test2'){ row.style.display='none'; return; }
+      if(subEl && subEl.textContent.trim()==='Say hello 🌹' && !row.querySelector('.badge')){
+        row.style.display='none'; return;
+      }
+      if(name==='Customer' && !row.dataset.resolving){
+        row.dataset.resolving='1';
+        // find uid from row click closure is not accessible; match via chats query once
+        resolveCustomerNames();
+      }
+    });
+  });
+  let resolving=false;
+  async function resolveCustomerNames(){
+    if(resolving||!me||!fb) return; resolving=true;
+    try{
+      const snap=await fb.getDocs(fb.query(fb.collection(fb.db,'chats'),fb.where('members','array-contains',me.uid)));
+      for(const d of snap.docs){
+        const c=d.data();
+        const other=(c.members||[]).find(u=>u!==me.uid);
+        if(!other||other===HAROON_UID) continue;
+        let nm=(c.memberInfo&&c.memberInfo[other]&&c.memberInfo[other].name)||'';
+        if(!nm){
+          if(nameCache.has(other)) nm=nameCache.get(other);
+          else{
+            try{ const u=await fb.getDoc(fb.doc(fb.db,'users',other));
+              nm=(u.exists()&&u.data().name)||''; }catch(e){}
+            nameCache.set(other,nm);
+          }
+        }
+        if(!nm) continue;
+        document.querySelectorAll('#screen-chats .chatrow.real').forEach(row=>{
+          const nameEl=row.querySelector('.name');
+          const subEl=row.querySelector('.sub');
+          if(nameEl&&nameEl.textContent.trim()==='Customer'&&subEl&&
+             (c.lastMessage||'Say hello 🌹')===subEl.textContent.trim()){
+            nameEl.textContent=nm;
+            const ava=row.querySelector('.ava');
+            if(ava&&!ava.classList.contains('haroon-photo')) ava.textContent=nm.charAt(0).toUpperCase();
+            row.setAttribute('data-name',nm);
+          }
+        });
+      }
+    }catch(e){}
+    resolving=false;
+  }
+  const screen=$('screen-chats');
+  if(screen) obs.observe(screen,{childList:true,subtree:true});
+  document.addEventListener('click',(e)=>{
+    const t=e.target.closest('button');
+    if(t && /Chat/.test(t.textContent) && !/Services/.test(t.textContent)){
+      setTimeout(()=>{
+        const main=$('main'); if(main) main.scrollTop=0;
+        const hero=$('chathero'); if(hero) hero.scrollIntoView({block:'start'});
+      },60);
+    }
+  },true);
 })();
