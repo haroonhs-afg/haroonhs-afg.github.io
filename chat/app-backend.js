@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=78';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=79';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -1422,4 +1422,49 @@ window.attachAction = async function (kind) {
       if(_attach77) _attach77('Camera');   // fallback: phone camera app
     }
   };
+})();
+
+/* v79: stylish Chat page with Haroon's two photos (like Services page). */
+(function v79(){
+  const st=document.createElement('style');
+  st.textContent=`
+  #chathero{position:relative;overflow:hidden;margin:10px 10px 4px;border-radius:22px;padding:18px 16px 16px;
+    background:linear-gradient(135deg,#04352b 0%,#075e54 45%,#128c7e 78%,#25d366 130%);
+    box-shadow:0 10px 26px rgba(4,53,43,.35),inset 0 0 0 1.5px rgba(245,197,66,.65);color:#fff}
+  #chathero:before{content:"";position:absolute;inset:-40% -20% auto auto;width:220px;height:220px;border-radius:50%;
+    background:radial-gradient(circle,rgba(245,197,66,.5),transparent 68%)}
+  #chathero:after{content:"✦ ✦ ✦";position:absolute;right:16px;top:12px;color:rgba(245,197,66,.9);font-size:13px;letter-spacing:6px}
+  #chathero .photos{display:flex;align-items:center;position:relative;z-index:1}
+  #chathero .ph{width:74px;height:74px;border-radius:50%;background-size:cover;background-position:center;
+    border:3px solid #f5c542;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  #chathero .ph.one{background-image:var(--haroon-photo);z-index:2}
+  #chathero .ph.two{background-image:var(--haroon-photo-prev);margin-left:-20px;width:64px;height:64px;border-color:#fff}
+  #chathero .who{margin-left:14px;min-width:0}
+  #chathero .nm{font-size:21px;font-weight:800;line-height:1.25;text-shadow:0 2px 8px rgba(0,0,0,.4)}
+  #chathero .tt{display:inline-block;margin-top:4px;background:rgba(0,0,0,.32);border:1px solid rgba(245,197,66,.7);
+    color:#ffe9a8;border-radius:999px;padding:2px 11px;font-size:13px;font-weight:700;text-decoration:none}
+  #chathero .tag{position:relative;z-index:1;margin-top:12px;font-size:14.5px;color:#e7fff3}
+  #screen-chats .search{margin:10px 10px 2px;border-radius:999px;box-shadow:0 3px 12px rgba(11,20,26,.12);border:1px solid rgba(18,140,126,.25)}
+  #screen-chats .chip{border-radius:999px !important;font-weight:700}
+  #screen-chats .chip.on{background:linear-gradient(135deg,#128c7e,#25d366) !important;color:#fff !important;border-color:transparent !important}
+  #screen-chats .chatrow.real{margin:6px 10px;border-radius:18px;box-shadow:0 3px 12px rgba(11,20,26,.09);border:1px solid rgba(18,140,126,.14)}
+  #screen-chats .chatrow.real .ava{border:2px solid rgba(245,197,66,.85)}
+  .fab{background:linear-gradient(135deg,#128c7e,#25d366) !important;box-shadow:0 8px 20px rgba(18,140,126,.45) !important}
+  .convhead{background:linear-gradient(90deg,#04352b,#075e54 60%,#128c7e) !important}
+  `;
+  document.head.appendChild(st);
+  function addHero(){
+    const screen=$('screen-chats');
+    if(!screen || $('chathero')) return;
+    const hero=document.createElement('div');
+    hero.id='chathero';
+    hero.innerHTML='<div class="photos"><div class="ph one" role="img" aria-label="Haroon photo"></div>'
+      +'<div class="ph two" role="img" aria-label="Haroon second photo"></div>'
+      +'<div class="who"><div class="nm">𓆩♡𓆪 هارون 𓆩♡𓆪</div>'
+      +'<a class="tt" href="https://www.tiktok.com/@haroonhs.2" target="_blank" rel="noopener">@haroonhs.2</a></div></div>'
+      +'<div class="tag">🌹 ښه راغلاست — دلته راسره مستقیم خبرې وکړه</div>';
+    screen.insertBefore(hero, screen.firstChild);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addHero);
+  else addHero();
 })();
