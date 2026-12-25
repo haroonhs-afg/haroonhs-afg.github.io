@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=80';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=81';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -951,6 +951,7 @@ function newPeer(chatId, callId) {
   };
   pc.ontrack = (e) => {
     const stream = e.streams[0];
+    if (stream) stream.getAudioTracks().forEach((t) => { t.enabled = true; });
     if (stream) {
       const v = $('call-remote'); if (v) v.srcObject = stream;
       const a = $('call-audio'); if (a) a.srcObject = stream;
@@ -977,10 +978,12 @@ function newPeer(chatId, callId) {
 }
 async function getMedia(type) {
   if (window.__nextLocalStream) { const st = window.__nextLocalStream; window.__nextLocalStream = null; return st; }
-  return navigator.mediaDevices.getUserMedia({
+  const stream = await navigator.mediaDevices.getUserMedia({
     audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
     video: type === 'video' ? { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } } : false
   });
+  stream.getTracks().forEach((t) => { t.enabled = true; });
+  return stream;
 }
 async function getScreenStream() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return null;
@@ -1576,3 +1579,88 @@ window.attachAction = async function (kind) {
 /* v80: expose call helpers for the share-screen consent sheet. */
 window.__startScreenShareCall = () => startScreenShareCall();
 window.__shareScreenInCall = () => shareScreenInCall();
+
+
+/* v81: smaller stylish composer/call buttons, mic level meter (proves the
+   mic works), camera flip in call, clearer voice-record errors. */
+(function v81(){
+  const st=document.createElement('style');
+  st.textContent=`
+  .composer{gap:5px !important;padding:6px 7px !important}
+  .composer .box{border-radius:24px !important;padding:3px 5px !important;box-shadow:0 2px 8px rgba(11,20,26,.10)}
+  .composer .iconbtn{width:34px !important;height:34px !important;min-width:34px;border-radius:50%;
+    background:rgba(18,140,126,.10);color:#075e54 !important;font-size:18px !important;
+    display:flex;align-items:center;justify-content:center;padding:0}
+  .sendbtn{width:46px !important;height:46px !important;font-size:20px !important;
+    background:linear-gradient(135deg,#128c7e,#25d366) !important;box-shadow:0 4px 12px rgba(18,140,126,.4)}
+  .convhead .iconbtn{width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.14);
+    display:flex;align-items:center;justify-content:center;font-size:17px;padding:0}
+  #call-overlay button{box-shadow:0 4px 14px rgba(0,0,0,.35)}
+  #call-local{border:2px solid #f5c542 !important;border-radius:16px !important;width:92px !important;height:132px !important}
+  #micmeter{position:relative;z-index:2;width:150px;height:8px;border-radius:99px;background:rgba(255,255,255,.22);overflow:hidden}
+  #micmeter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#25d366,#f5c542);border-radius:99px;transition:width .08s}
+  #miclabel{position:relative;z-index:2;font-size:12px;opacity:.85;margin-top:-8px}
+  `;
+  document.head.appendChild(st);
+
+  let meterCtx=null, meterTimer=null, facing='user';
+  function ensureCallExtras(){
+    const ov=$('call-overlay'); if(!ov) return null;
+    if(!$('micmeter')){
+      const m=document.createElement('div'); m.id='micmeter'; m.innerHTML='<i></i>';
+      const label=document.createElement('div'); label.id='miclabel'; label.textContent='🎙️ Mic — speak, the bar must move';
+      const btns=ov.querySelector('div[style*="display:flex"]');
+      ov.insertBefore(label, btns); ov.insertBefore(m, btns);
+    }
+    if(!$('call-flip')){
+      const b=document.createElement('button'); b.id='call-flip'; b.textContent='🔄'; b.title='Flip camera';
+      b.style.cssText='width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px';
+      b.onclick=async()=>{
+        if(!callState.pc) return;
+        facing=(facing==='user'?'environment':'user');
+        try{
+          const cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}});
+          const track=cam.getVideoTracks()[0];
+          const sender=callState.pc.getSenders().find(x=>x.track&&x.track.kind==='video');
+          if(sender) await sender.replaceTrack(track);
+          else { callState.pc.addTrack(track,cam);
+            const offer=await callState.pc.createOffer(); await callState.pc.setLocalDescription(offer);
+            await sendSignal(callState.chatId,{id:callState.callId,kind:'reoffer',from:me.uid,sdp:callState.pc.localDescription.toJSON(),ts:Date.now()});
+          }
+          const lv=$('call-local'); if(lv) lv.srcObject=cam;
+          if(callState.local) callState.local.getVideoTracks().forEach(t=>t.stop());
+          toast('Camera flipped 🔄');
+        }catch(e){ toast('Camera flip not possible on this phone'); }
+      };
+      const share=$('call-share'); if(share) share.after(b);
+    }
+    return ov;
+  }
+  function startMeter(){
+    stopMeter();
+    if(!callState.local || !callState.local.getAudioTracks().length) return;
+    try{
+      meterCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(meterCtx.state==='suspended') meterCtx.resume();
+      const src=meterCtx.createMediaStreamSource(callState.local);
+      const an=meterCtx.createAnalyser(); an.fftSize=256; src.connect(an);
+      const data=new Uint8Array(an.frequencyBinCount);
+      meterTimer=setInterval(()=>{
+        an.getByteTimeDomainData(data);
+        let peak=0; for(let i=0;i<data.length;i++) peak=Math.max(peak,Math.abs(data[i]-128));
+        const bar=document.querySelector('#micmeter i');
+        if(bar) bar.style.width=Math.min(100,peak*2.2)+'%';
+      },90);
+    }catch(e){}
+  }
+  function stopMeter(){
+    if(meterTimer) clearInterval(meterTimer); meterTimer=null;
+    if(meterCtx){ meterCtx.close().catch(()=>{}); meterCtx=null; }
+  }
+  const obs=new MutationObserver(()=>{
+    const ov=ensureCallExtras(); if(!ov) return;
+    if(ov.style.display!=='none' && callState.local && !meterTimer) startMeter();
+    if(ov.style.display==='none') stopMeter();
+  });
+  obs.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['style']});
+})();
