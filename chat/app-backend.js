@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=79';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=80';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -153,8 +153,7 @@ function consentSheet() {
   $('share-decline').onclick = () => { el.style.display = 'none'; toast('Screen sharing declined'); };
   $('share-allow').onclick = () => {
     el.style.display = 'none';
-    // Honest Phase 1 behaviour: full-phone capture needs the native app.
-    toast('Thank you 🌹 Screen sharing starts with the native app update — Haroon will guide you on WhatsApp ' + WHATSAPP_FALLBACK);
+    if (window.__startScreenShareCall) window.__startScreenShareCall();
   };
   $('share-stop').onclick = () => { bar.style.display = 'none'; toast('Screen sharing stopped'); };
   return el;
@@ -164,7 +163,10 @@ const HaroonBackend = {
   configured,
 
   /* Customer taps Share screen in a chat / in-call. */
-  shareScreen() { consentSheet().style.display = 'flex'; },
+  shareScreen() {
+    if (typeof callState !== 'undefined' && callState.pc && window.__shareScreenInCall) { window.__shareScreenInCall(); return; }
+    consentSheet().style.display = 'flex';
+  },
 
   /* Haroon taps Request screen share (Admin page / customer chat). */
   async requestScreenShare() {
@@ -869,6 +871,9 @@ function callOverlay() {
     + '<button id="call-accept" style="width:66px;height:66px;border-radius:50%;border:0;background:#25d366;color:#fff;font-size:28px;display:none">📞</button>'
     + '<button id="call-end" style="width:66px;height:66px;border-radius:50%;border:0;background:#ea0038;color:#fff;font-size:28px">📞</button>'
     + '<button id="call-cam" style="width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px">📹</button>'
+    + '<button id="call-sound" title="Sound / speaker" style="width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px">🔊</button>'
+    + '<button id="call-share" title="Share screen" style="width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px">🖥️</button>'
+    + '<audio id="call-audio" autoplay playsinline></audio>'
     + '</div>';
   document.body.appendChild(el);
   $('call-end').onclick = () => endCall(true);
@@ -876,6 +881,8 @@ function callOverlay() {
     const t = callState.local && callState.local.getAudioTracks()[0];
     if (t) { t.enabled = !t.enabled; $('call-mute').textContent = t.enabled ? '🎙️' : '🔇'; }
   };
+  $('call-sound').onclick = () => { playRemoteSound(true); };
+  $('call-share').onclick = () => { shareScreenInCall(); };
   $('call-cam').onclick = () => {
     const t = callState.local && callState.local.getVideoTracks()[0];
     if (t) { t.enabled = !t.enabled; $('call-cam').textContent = t.enabled ? '📹' : '🚫'; }
@@ -917,21 +924,46 @@ async function sendSignal(chatId, sig) {
     senderUid: me.uid, createdAt: fb.serverTimestamp()
   });
 }
+function playRemoteSound(fromTap) {
+  const a = $('call-audio'), v = $('call-remote');
+  [a, v].forEach((el) => {
+    if (!el || !el.srcObject) return;
+    el.muted = false; el.volume = 1;
+    const pr = el.play();
+    if (pr && pr.catch) pr.catch(() => {
+      const st = $('call-status');
+      if (st && !fromTap) st.textContent = 'Connected ✓ — tap 🔊 for sound';
+    });
+  });
+  if (a && a.setSinkId) a.setSinkId('').catch(() => {});
+}
 function newPeer(chatId, callId) {
   const pc = new RTCPeerConnection({ iceServers: [
     { urls: 'stun:stun.l.google.com:19302' },
     { urls: 'stun:stun1.l.google.com:19302' },
     { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
-    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' }
-  ]});
+    { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'turn:openrelay.metered.ca:443?transport=tcp', username: 'openrelayproject', credential: 'openrelayproject' },
+    { urls: 'stun:stun.cloudflare.com:3478' }
+  ], iceTransportPolicy: 'all', bundlePolicy: 'max-bundle', rtcpMuxPolicy: 'require' });
   pc.onicecandidate = (e) => {
     if (e.candidate) sendSignal(chatId, { id: callId, kind: 'ice', from: me.uid, candidate: e.candidate.toJSON(), ts: Date.now() }).catch(() => {});
   };
   pc.ontrack = (e) => {
-    const v = $('call-remote');
-    if (v && e.streams[0]) { v.srcObject = e.streams[0]; v.play().catch(() => {}); }
+    const stream = e.streams[0];
+    if (stream) {
+      const v = $('call-remote'); if (v) v.srcObject = stream;
+      const a = $('call-audio'); if (a) a.srcObject = stream;
+      playRemoteSound(false);
+    }
     const st = $('call-status'); if (st) st.textContent = 'Connected ✓';
     stopRing();
+  };
+  pc.oniceconnectionstatechange = () => {
+    const st = $('call-status'); if (!st) return;
+    if (pc.iceConnectionState === 'checking') st.textContent = 'Connecting…';
+    if (['connected','completed'].includes(pc.iceConnectionState)) { st.textContent = 'Connected ✓'; playRemoteSound(false); }
+    if (pc.iceConnectionState === 'failed') st.textContent = 'Connection failed — check internet, call again';
   };
   pc.onconnectionstatechange = () => {
     const st = $('call-status');
@@ -944,7 +976,68 @@ function newPeer(chatId, callId) {
   return pc;
 }
 async function getMedia(type) {
-  return navigator.mediaDevices.getUserMedia({ audio: true, video: type === 'video' ? { facingMode: 'user' } : false });
+  if (window.__nextLocalStream) { const st = window.__nextLocalStream; window.__nextLocalStream = null; return st; }
+  return navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    video: type === 'video' ? { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } } : false
+  });
+}
+async function getScreenStream() {
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return null;
+  const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false });
+  let mic = null;
+  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) {}
+  const tracks = [...screen.getVideoTracks(), ...(mic ? mic.getAudioTracks() : [])];
+  return new MediaStream(tracks);
+}
+async function startScreenShareCall() {
+  if (!currentOtherUid || !currentChatId) { toast('Open a chat first, then tap 🖥️ Share screen'); return; }
+  if (callState.pc) { shareScreenInCall(); return; }
+  let stream = null;
+  try { stream = await getScreenStream(); } catch (e) { toast('Screen share cancelled'); return; }
+  if (!stream) {
+    toast('This phone browser cannot capture the whole phone screen. Screen share works on computer Chrome now; on phone it needs the native app update.');
+    return;
+  }
+  window.__nextLocalStream = stream;
+  toast('Sharing your screen 🖥️ — the other side sees it when they accept');
+  startRealCall('video');
+}
+async function shareScreenInCall() {
+  if (!callState.pc) { startScreenShareCall(); return; }
+  let screen = null;
+  try {
+    if (!navigator.mediaDevices.getDisplayMedia) throw new Error('unsupported');
+    screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false });
+  } catch (e) {
+    toast('This phone browser cannot capture the whole phone screen. Screen share works on computer Chrome now; on phone it needs the native app update.');
+    return;
+  }
+  const track = screen.getVideoTracks()[0];
+  callState.screenTrack = track;
+  const sender = callState.pc.getSenders().find((x) => x.track && x.track.kind === 'video');
+  if (sender) {
+    await sender.replaceTrack(track);
+    const lv = $('call-local'); if (lv) lv.srcObject = screen;
+    toast('You are sharing your screen 🖥️');
+  } else {
+    callState.pc.addTrack(track, screen);
+    const offer = await callState.pc.createOffer();
+    await callState.pc.setLocalDescription(offer);
+    await sendSignal(callState.chatId, { id: callState.callId, kind: 'reoffer', from: me.uid, sdp: callState.pc.localDescription.toJSON(), ts: Date.now() });
+    const lv = $('call-local'); if (lv) lv.srcObject = screen;
+    toast('You are sharing your screen 🖥️');
+  }
+  track.onended = async () => {
+    callState.screenTrack = null;
+    try {
+      const cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      const s2 = callState.pc && callState.pc.getSenders().find((x) => x.track && x.track.kind === 'video');
+      if (s2) await s2.replaceTrack(cam.getVideoTracks()[0]);
+      const lv = $('call-local'); if (lv) lv.srcObject = cam;
+    } catch (e) {}
+    toast('Screen sharing stopped');
+  };
 }
 async function startRealCall(type) {
   if (!configured || !me || !currentOtherUid || !currentChatId) {
@@ -1003,6 +1096,8 @@ function endCall(notify) {
   if (callState.pc) { try { callState.pc.close(); } catch (e) {} }
   callState.pc = null; callState.local = null; callState.callId = null;
   callState.otherUid = null; callState.chatId = null; callState.pendingIce = []; callState.remoteSet = false;
+  if (callState.screenTrack) { try { callState.screenTrack.stop(); } catch (e) {} callState.screenTrack = null; }
+  const ra = $('call-audio'); if (ra) ra.srcObject = null;
   const rv = $('call-remote'); if (rv) rv.srcObject = null;
   const lv = $('call-local'); if (lv) lv.srcObject = null;
   hideCall();
@@ -1027,6 +1122,14 @@ async function handleSignal(sig, chatId) {
     for (const c of callState.pendingIce) { try { await callState.pc.addIceCandidate(c); } catch (e) {} }
     callState.pendingIce = [];
     const st = $('call-status'); if (st) st.textContent = 'Connecting…';
+  } else if (sig.kind === 'reoffer' && callState.pc) {
+    await callState.pc.setRemoteDescription(sig.sdp);
+    const ans = await callState.pc.createAnswer();
+    await callState.pc.setLocalDescription(ans);
+    await sendSignal(chatId, { id: sig.id, kind: 'reanswer', from: me.uid, sdp: callState.pc.localDescription.toJSON(), ts: Date.now() });
+    const st = $('call-status'); if (st) st.textContent = '🖥️ Screen sharing';
+  } else if (sig.kind === 'reanswer' && callState.pc) {
+    await callState.pc.setRemoteDescription(sig.sdp);
   } else if (sig.kind === 'ice') {
     if (callState.pc && callState.remoteSet) { try { await callState.pc.addIceCandidate(sig.candidate); } catch (e) {} }
     else callState.pendingIce.push(sig.candidate);
@@ -1468,3 +1571,8 @@ window.attachAction = async function (kind) {
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addHero);
   else addHero();
 })();
+
+
+/* v80: expose call helpers for the share-screen consent sheet. */
+window.__startScreenShareCall = () => startScreenShareCall();
+window.__shareScreenInCall = () => shareScreenInCall();
