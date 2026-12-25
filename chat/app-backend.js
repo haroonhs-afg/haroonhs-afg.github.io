@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=83';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=84';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -1799,4 +1799,66 @@ window.__shareScreenInCall = () => shareScreenInCall();
   });
   const screen=$('screen-chats');
   if(screen) obs.observe(screen,{childList:true,subtree:true});
+})();
+
+/* v84: WhatsApp bridge inbox (Haroon only). Messages forwarded from his
+   WhatsApp Business + WhatsApp (native-app notification bridge or official
+   WhatsApp Business API webhook) land in Firestore `whatsappInbox` and
+   show here. Until a bridge is connected this shows the two numbers. */
+(function v84(){
+  const st=document.createElement('style');
+  st.textContent=`
+  #wabox{margin:8px 10px 2px;border-radius:20px;padding:14px;background:#fff;
+    box-shadow:0 4px 16px rgba(11,20,26,.10);border:1px solid rgba(37,211,102,.35)}
+  #wabox .t{font-weight:800;font-size:16px;color:#075e54;display:flex;align-items:center;gap:8px}
+  #wabox .num{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:14px;
+    background:linear-gradient(135deg,rgba(37,211,102,.14),rgba(18,140,126,.10));text-decoration:none;color:#111b21}
+  #wabox .num b{font-size:15px} #wabox .num span{color:#667781;font-size:13px}
+  #wabox .open{margin-left:auto;background:#25d366;color:#fff;border-radius:999px;padding:5px 13px;font-weight:700;font-size:13px}
+  #wainbox{margin-top:10px}
+  #wainbox .msg{padding:9px 11px;border-radius:12px;background:#f0f2f5;margin-top:7px;font-size:14px;line-height:1.45}
+  #wainbox .msg b{color:#075e54}
+  #wainbox .wait{color:#667781;font-size:13.5px;line-height:1.6;margin-top:8px}
+  `;
+  document.head.appendChild(st);
+  function addBox(){
+    const screen=$('screen-chats'); if(!screen||$('wabox')) return;
+    const box=document.createElement('div'); box.id='wabox';
+    box.innerHTML='<div class="t">🟢 WhatsApp — زما نمبرونه</div>'
+      +'<a class="num" href="https://wa.me/93700204637" target="_blank" rel="noopener"><div><b>WhatsApp Business</b><br><span>0700204637</span></div><span class="open">Open</span></a>'
+      +'<a class="num" href="https://wa.me/93747899713" target="_blank" rel="noopener"><div><b>WhatsApp</b><br><span>0747899713</span></div><span class="open">Open</span></a>'
+      +'<div id="wainbox"></div>';
+    const hero=$('chathero');
+    if(hero&&hero.nextSibling) screen.insertBefore(box,hero.nextSibling);
+    else screen.insertBefore(box,screen.firstChild);
+    watchInbox();
+  }
+  let watching=false;
+  function watchInbox(){
+    const iv=setInterval(()=>{
+      if(watching){ clearInterval(iv); return; }
+      if(!me||!fb) return;
+      watching=true; clearInterval(iv);
+      const el=$('wainbox'); if(!el) return;
+      if(!window.__haroonAdmin){ el.innerHTML=''; return; }
+      el.innerHTML='<div class="wait">⏳ WhatsApp نښلول پاتې دي — چې ونښلول شي، د WhatsApp ميسجونه به دلته ښکاري.</div>';
+      try{
+        const q=fb.query(fb.collection(fb.db,'whatsappInbox'),fb.orderBy('createdAt','desc'),fb.limit(30));
+        fb.onSnapshot(q,(snap)=>{
+          if(snap.empty) return;
+          el.innerHTML='';
+          snap.forEach(d=>{
+            const m=d.data();
+            const div=document.createElement('div'); div.className='msg';
+            div.innerHTML='<b>'+esc(m.fromName||m.from||'WhatsApp')+'</b> '
+              +'<span style="color:#667781">'+esc(m.account||'')+'</span><br>'+esc(m.text||'📷 Media');
+            el.appendChild(div);
+          });
+        },()=>{});
+      }catch(e){}
+    },2500);
+    setTimeout(()=>clearInterval(iv),90000);
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addBox);
+  else addBox();
 })();
