@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=75';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=76';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -574,6 +574,73 @@ async function openRealChat(otherUid, prefill, existingChatId, displayName) {
   }
 }
 
+
+/* v76: WhatsApp-style chat + voice player */
+(function waStyle(){
+  if (document.getElementById('wa-style')) return;
+  const st=document.createElement('style'); st.id='wa-style';
+  st.textContent = `
+  .chatbg{padding:12px 10px 16px !important}
+  .bubble{max-width:82% !important;padding:6px 8px 4px 10px !important;border-radius:8px !important;margin:0 0 3px !important;font-size:15.5px !important;line-height:1.4 !important;box-shadow:0 1px 1px rgba(11,20,26,.13) !important}
+  .bubble.in{border-top-left-radius:0 !important}
+  .bubble.out{border-top-right-radius:0 !important}
+  .bubble .time{font-size:11px !important;margin-top:1px !important;float:right;margin-left:10px;position:relative;top:5px}
+  .bubble .ticks{color:#53bdeb;font-size:12px;letter-spacing:-3px}
+  .bubble img{border-radius:6px !important}
+  .vplayer{display:flex;align-items:center;gap:8px;min-width:238px;max-width:300px;padding:4px 2px 2px}
+  .vplay{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:#54656f;font-size:26px;line-height:1;cursor:pointer;padding:0}
+  .bubble.out .vplay{color:#128c7e}
+  .vmid{flex:1;min-width:0}
+  .vwave{display:flex;align-items:center;gap:2px;height:28px;cursor:pointer}
+  .vwave i{display:block;width:3px;border-radius:2px;background:rgba(84,101,111,.45);flex:0 0 3px}
+  .vwave i.on{background:#128c7e}
+  .vmeta{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:#667781;margin-top:1px}
+  .vspeed{border:0;border-radius:10px;background:rgba(84,101,111,.18);color:#3b4a54;font-size:11px;font-weight:700;padding:1px 7px;cursor:pointer}
+  .vavatar{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:#dfe5e7;display:flex;align-items:center;justify-content:center;font-size:20px;position:relative}
+  .vavatar em{position:absolute;right:-2px;bottom:-2px;font-style:normal;font-size:13px;background:transparent}
+  #recbar{position:fixed;left:8px;right:8px;bottom:74px;z-index:9999;background:#fff;color:#111;border-radius:28px;box-shadow:0 2px 10px rgba(0,0,0,.25);display:none;align-items:center;gap:12px;padding:10px 14px;font-size:16px}
+  #recbar .dot{width:12px;height:12px;border-radius:50%;background:#e53935;animation:recblink 1s infinite}
+  @keyframes recblink{50%{opacity:.25}}
+  #recbar button{border:0;background:transparent;font-size:22px;cursor:pointer}
+  #recbar .send{background:#00a884;color:#fff;width:44px;height:44px;border-radius:50%;font-size:20px}
+  `;
+  document.head.appendChild(st);
+  const bar=document.createElement('div'); bar.id='recbar';
+  bar.innerHTML='<span class="dot"></span><span id="rectime">0:00</span><span style="flex:1;color:#667781;font-size:13px">Recording…</span><button id="reccancel" title="Cancel">🗑️</button><button class="send" id="recsend" title="Send">➤</button>';
+  document.body.appendChild(bar);
+})();
+function fmtDur(sec){ if(!isFinite(sec)||sec<0) sec=0; sec=Math.round(sec); return Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0'); }
+window.__vToggle=function(btn){
+  const wrap=btn.closest('.vplayer'); const au=wrap.querySelector('audio');
+  document.querySelectorAll('.vplayer audio').forEach(a=>{ if(a!==au && !a.paused){a.pause(); const b=a.closest('.vplayer').querySelector('.vplay'); if(b)b.textContent='▶';} });
+  if(au.paused){ au.play().catch(()=>toast('Voice cannot play on this phone')); btn.textContent='⏸'; }
+  else { au.pause(); btn.textContent='▶'; }
+};
+window.__vSpeed=function(btn){
+  const au=btn.closest('.vplayer').querySelector('audio');
+  const rates=[1,1.5,2]; const i=(rates.indexOf(au.playbackRate)+1)%rates.length;
+  au.playbackRate=rates[i]; btn.textContent=rates[i]+'×';
+};
+window.__vSeek=function(ev,el){
+  const wrap=el.closest('.vplayer'); const au=wrap.querySelector('audio');
+  if(!isFinite(au.duration)||!au.duration) return;
+  const r=el.getBoundingClientRect(); const f=Math.min(1,Math.max(0,(ev.clientX-r.left)/r.width));
+  au.currentTime=f*au.duration;
+};
+function voicePlayerHTML(url, mine){
+  let bars=''; let seed=7;
+  for(let i=0;i<34;i++){ seed=(seed*31+17)%97; const h=6+(seed%20); bars+='<i style="height:'+h+'px"></i>'; }
+  return '<div class="vplayer" onclick="event.stopPropagation()">'
+    + '<button class="vplay" onclick="event.stopPropagation();__vToggle(this)">▶</button>'
+    + '<div class="vmid"><div class="vwave" onclick="event.stopPropagation();__vSeek(event,this)">'+bars+'</div>'
+    + '<div class="vmeta"><span class="vdur">0:00</span><button class="vspeed" onclick="event.stopPropagation();__vSpeed(this)">1×</button></div></div>'
+    + '<div class="vavatar">👤<em>🎤</em></div>'
+    + '<audio preload="metadata" src="'+esc(url)+'" '
+    + 'onloadedmetadata="this.closest(\'.vplayer\').querySelector(\'.vdur\').textContent=fmtDur(this.duration)" '
+    + 'ontimeupdate="var w=this.closest(\'.vplayer\');w.querySelector(\'.vdur\').textContent=fmtDur(this.currentTime);var bs=w.querySelectorAll(\'.vwave i\');var n=this.duration?Math.round(bs.length*this.currentTime/this.duration):0;bs.forEach(function(b,i){b.className=i<n?\'on\':\'\'})" '
+    + 'onended="var w=this.closest(\'.vplayer\');w.querySelector(\'.vplay\').textContent=\'▶\';w.querySelector(\'.vdur\').textContent=fmtDur(this.duration);w.querySelectorAll(\'.vwave i\').forEach(function(b){b.className=\'\'})"></audio></div>';
+}
+
 function listenMessages() {
   if (unsubMessages) unsubMessages();
   const bg = $('chatbg');
@@ -599,11 +666,11 @@ function listenMessages() {
         const isAudio = /voice-|\.webm|\.m4a|\.mp3|\.ogg/i.test(m.photoURL) || (m.text || '').startsWith('🎤') || (m.text || '').startsWith('🎵');
         const isDoc = (m.text || '').startsWith('📄');
         div.innerHTML = (isAudio
-            ? '<audio controls src="' + esc(m.photoURL) + '" style="max-width:230px;display:block"></audio>'
+            ? voicePlayerHTML(m.photoURL, mine)
             : isDoc
               ? '<a href="' + esc(m.photoURL) + '" target="_blank" rel="noopener" style="color:#075e54;font-weight:700">⬇️ Open file</a><br>'
               : '<img src="' + esc(m.photoURL) + '" alt="Photo" style="max-width:220px;border-radius:10px;display:block">')
-          + (m.text ? esc(m.text) : '') + '<div class="time">' + time + (mine ? ' <span class="ticks">✓✓</span>' : '') + '</div>';
+          + (!isAudio && m.text ? esc(m.text) : '') + '<div class="time">' + time + (mine ? ' <span class="ticks">✓✓</span>' : '') + '</div>';
       } else if (m.type === 'screenShareRequest' && !mine) {
         div.innerHTML = esc(m.text || '')
           + '<br><button class="btn" style="margin-top:8px" onclick="HaroonBackend.shareScreen()">🖥️ Share screen</button>'
@@ -1090,7 +1157,7 @@ window.startCall = async function (people, kind) {
   startRealCall(kind === 'video' ? 'video' : 'voice');
 };
 
-let voiceRecorder = null, voiceChunks = [], voiceStream = null;
+let voiceRecorder = null, voiceChunks = [], voiceStream = null, voiceCancelled = false, voiceStartedAt = 0, voiceTimer = null;
 window.sendOrMic = async function () {
   const inp = $('msginput');
   if (inp.value.trim()) { window.sendMsg(); return; }
@@ -1108,12 +1175,15 @@ window.sendOrMic = async function () {
   try {
     voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
   } catch (e) { toast('Allow microphone to record'); return; }
-  voiceChunks = [];
-  voiceRecorder = new MediaRecorder(voiceStream, { audioBitsPerSecond: 12000 });
+  voiceChunks = []; voiceCancelled = false;
+  const mime = ['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
+  voiceRecorder = new MediaRecorder(voiceStream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 });
   setTimeout(() => { if (voiceRecorder && voiceRecorder.state === 'recording') voiceRecorder.stop(); }, 60000);
   voiceRecorder.ondataavailable = (e) => { if (e.data.size) voiceChunks.push(e.data); };
   voiceRecorder.onstop = async () => {
     btn.textContent = '🎤';
+    clearInterval(voiceTimer); const rb=document.getElementById('recbar'); if(rb) rb.style.display='none';
+    if (voiceCancelled) { voiceStream.getTracks().forEach((t) => t.stop()); toast('Voice cancelled'); return; }
     voiceStream.getTracks().forEach((t) => t.stop());
     const blob = new Blob(voiceChunks, { type: voiceRecorder.mimeType || 'audio/webm' });
     const ext = blob.type.includes('mp4') ? 'm4a' : 'webm';
@@ -1125,8 +1195,16 @@ window.sendOrMic = async function () {
     } catch (e) { toast('Voice not sent: ' + (e.code || e.message || 'storage')); }
   };
   voiceRecorder.start();
+  voiceStartedAt = Date.now();
   btn.textContent = '⏹️';
-  toast('Recording… tap ⏹️ to send');
+  const rb=document.getElementById('recbar');
+  if(rb){ rb.style.display='flex';
+    document.getElementById('rectime').textContent='0:00';
+    document.getElementById('reccancel').onclick=()=>{ voiceCancelled=true; if(voiceRecorder&&voiceRecorder.state==='recording')voiceRecorder.stop(); };
+    document.getElementById('recsend').onclick=()=>{ if(voiceRecorder&&voiceRecorder.state==='recording')voiceRecorder.stop(); };
+    clearInterval(voiceTimer);
+    voiceTimer=setInterval(()=>{ const el=document.getElementById('rectime'); if(el) el.textContent=fmtDur((Date.now()-voiceStartedAt)/1000); },250);
+  }
 };
 
 const _attachV74 = window.attachAction;
