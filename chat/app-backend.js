@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=76';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=77';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -1264,3 +1264,162 @@ window.attachAction = async function (kind) {
   }
   if (_attachV74) _attachV74(kind);
 };
+
+/* v77: real contacts only (no Ahmad/Mohammad/Omar/Yousuf samples),
+   hold-to-record voice like WhatsApp, in-app camera, writing fixes. */
+(function v77(){
+  const st=document.createElement('style');
+  st.textContent=`
+  #screen-chats .chatrow:not(.real){display:none !important}
+  #contacts-body .contactrow:not(.real){display:none !important}
+  #contacts-body .letterhead{display:none !important}
+  #msginput{font-size:16px !important}
+  .composer .box{border-radius:26px !important;padding:5px 8px !important}
+  .sendbtn{width:50px !important;height:50px !important;background:#00a884 !important;font-size:22px !important;touch-action:none;-webkit-user-select:none;user-select:none}
+  .sendbtn.recording{transform:scale(1.35);background:#e53935 !important;transition:transform .15s}
+  #camov{position:fixed;inset:0;background:#000;z-index:10000;display:none;flex-direction:column}
+  #camov video{flex:1;width:100%;height:100%;object-fit:cover}
+  #camov .bar{display:flex;align-items:center;justify-content:space-between;padding:18px 26px calc(18px + env(safe-area-inset-bottom));background:#000}
+  #camov button{border:0;background:transparent;color:#fff;font-size:26px;cursor:pointer}
+  #camshot{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid rgba(255,255,255,.45) !important;padding:0}
+  `;
+  document.head.appendChild(st);
+
+  /* ---- real contacts: everyone registered in the app ---- */
+  async function loadRealContacts(){
+    const body=$('contacts-body'); if(!body) return;
+    body.innerHTML='<div class="pad" style="color:#667781">Loading contacts…</div>';
+    try{
+      await ensureFirebase();
+      if(!me){ body.innerHTML='<div class="pad">Sign in first 🌹</div>'; return; }
+      await resolveHaroonUid();
+      const snap=await fb.getDocs(fb.collection(fb.db,'users'));
+      const people=[];
+      snap.forEach(d=>{ if(d.id!==me.uid) people.push({uid:d.id,...d.data()}); });
+      people.sort((a,b)=>{
+        if(a.uid===HAROON_UID) return -1; if(b.uid===HAROON_UID) return 1;
+        return String(a.name||'').localeCompare(String(b.name||''));
+      });
+      if(!people.length){ body.innerHTML='<div class="pad" style="color:#667781">No contacts yet. People who join the app will appear here.</div>'; return; }
+      body.innerHTML='';
+      people.forEach(p=>{
+        const isH=p.uid===HAROON_UID;
+        const name=isH?'𓆩♡𓆪 هارون 𓆩♡𓆪':(p.name||'Customer');
+        const sub=isH?'@haroonhs.2':(p.tiktokUsername?('@'+String(p.tiktokUsername).replace(/^@/,'')):(p.phone||''));
+        const row=document.createElement('div');
+        row.className='row contactrow real';
+        row.setAttribute('data-name',(name+' '+sub).toLowerCase());
+        row.innerHTML='<div class="ava'+(isH?' haroon-photo':'')+'"'+(isH?'':' style="background:#128c7e"')+'>'
+          +(isH?'':esc(name.charAt(0).toUpperCase()))+'</div>'
+          +'<div class="mid"><div class="name">'+esc(name)+'</div>'
+          +'<div class="sub">'+esc(sub)+'</div></div>';
+        row.onclick=()=>openRealChat(p.uid,'',null,name);
+        body.appendChild(row);
+      });
+    }catch(e){ body.innerHTML='<div class="pad">Contacts could not load — check internet and try again.</div>'; }
+  }
+  const _openContacts=window.openContacts;
+  window.openContacts=function(){ if(_openContacts)_openContacts(); loadRealContacts(); };
+  window.searchContacts=function(q){
+    q=String(q||'').trim().toLowerCase();
+    document.querySelectorAll('#contacts-body .contactrow.real').forEach(r=>{
+      r.style.display=(!q||r.getAttribute('data-name').includes(q))?'':'none';
+    });
+  };
+
+  /* ---- hold mic to record, release to send, slide left to cancel ---- */
+  const btn=$('sendbtn');
+  if(btn){
+    let holdAt=0, startX=0, suppressClick=false, holdMode=false;
+    btn.addEventListener('click',(e)=>{
+      if(suppressClick){ e.preventDefault(); e.stopImmediatePropagation(); suppressClick=false; }
+    },true);
+    btn.addEventListener('pointerdown',(e)=>{
+      const inp=$('msginput');
+      if(inp && inp.value.trim()) return;           // text send: normal tap
+      if(voiceRecorder && voiceRecorder.state==='recording') return; // tap to stop
+      holdAt=Date.now(); startX=e.clientX; holdMode=true;
+      btn.classList.add('recording');
+      window.sendOrMic();
+    });
+    btn.addEventListener('pointermove',(e)=>{
+      if(!holdMode) return;
+      if(startX-e.clientX>90){                        // slide left = cancel
+        holdMode=false; suppressClick=true; btn.classList.remove('recording');
+        voiceCancelled=true;
+        if(voiceRecorder && voiceRecorder.state==='recording') voiceRecorder.stop();
+        toast('Voice cancelled');
+      }
+    });
+    const release=()=>{
+      if(!holdMode) return;
+      holdMode=false; btn.classList.remove('recording');
+      const held=Date.now()-holdAt;
+      if(held>=450){                                  // held: release sends
+        suppressClick=true;
+        if(voiceRecorder && voiceRecorder.state==='recording') voiceRecorder.stop();
+        else setTimeout(()=>{ if(voiceRecorder && voiceRecorder.state==='recording') voiceRecorder.stop(); },350);
+      }
+      // quick tap: keep recording, tap mic / ➤ in rec bar to send (old way)
+    };
+    btn.addEventListener('pointerup',release);
+    btn.addEventListener('pointercancel',release);
+    btn.addEventListener('contextmenu',(e)=>e.preventDefault());
+  }
+
+  /* ---- WhatsApp-style in-app camera ---- */
+  let camStream=null, camFacing='environment';
+  function camOverlay(){
+    let ov=$('camov');
+    if(ov) return ov;
+    ov=document.createElement('div'); ov.id='camov';
+    ov.innerHTML='<video id="camvid" autoplay playsinline muted></video>'
+      +'<div class="bar"><button id="camclose">✕</button>'
+      +'<button id="camshot" title="Take photo"></button>'
+      +'<button id="camflip">🔄</button></div>';
+    document.body.appendChild(ov);
+    $('camclose').onclick=closeCam;
+    $('camflip').onclick=()=>{ camFacing=(camFacing==='environment'?'user':'environment'); startCam(); };
+    $('camshot').onclick=async()=>{
+      const v=$('camvid'); if(!v.videoWidth) return;
+      const c=document.createElement('canvas');
+      const scale=Math.min(1,1280/Math.max(v.videoWidth,v.videoHeight));
+      c.width=Math.round(v.videoWidth*scale); c.height=Math.round(v.videoHeight*scale);
+      c.getContext('2d').drawImage(v,0,0,c.width,c.height);
+      closeCam(); toast('Sending photo…');
+      c.toBlob(async(blob)=>{
+        try{
+          const file=new File([blob],'photo-'+Date.now()+'.jpg',{type:'image/jpeg'});
+          const url=await uploadOrDataUri(file,'chatPhotos/'+currentChatId+'/'+me.uid+'/'+file.name);
+          await sendRealMessage('',url);
+        }catch(e){ toast('Photo not sent — try again'); }
+      },'image/jpeg',0.82);
+    };
+    return ov;
+  }
+  async function startCam(){
+    stopCamTracks();
+    camStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:camFacing},audio:false});
+    $('camvid').srcObject=camStream;
+  }
+  function stopCamTracks(){ if(camStream){ camStream.getTracks().forEach(t=>t.stop()); camStream=null; } }
+  function closeCam(){ stopCamTracks(); const ov=$('camov'); if(ov) ov.style.display='none'; }
+  const _attach77=window.attachAction;
+  window.attachAction=async function(kind){
+    if(kind!=='Camera'){ if(_attach77) return _attach77(kind); return; }
+    if(window.closeSheets) window.closeSheets();
+    if(!configured||!me){ toast('Sign in first'); return; }
+    if(!currentChatId){
+      await ensureFirebase(); await resolveHaroonUid();
+      if(HAROON_UID && me.uid!==HAROON_UID) await openRealChat(HAROON_UID,'');
+      else { toast('Open a chat first'); return; }
+    }
+    try{
+      camOverlay().style.display='flex';
+      await startCam();
+    }catch(e){
+      closeCam();
+      if(_attach77) _attach77('Camera');   // fallback: phone camera app
+    }
+  };
+})();
