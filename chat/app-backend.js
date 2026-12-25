@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=84';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=85';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -1861,4 +1861,41 @@ window.__shareScreenInCall = () => shareScreenInCall();
   }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addBox);
   else addBox();
+})();
+
+/* v85: big Pashto quick bar in every chat — voice call, video call,
+   screen share — so any customer can reach Haroon like WhatsApp,
+   in Haroon's own app that nobody can ban. */
+(function v85(){
+  const st=document.createElement('style');
+  st.textContent=`
+  #quickbar{display:flex;gap:8px;padding:8px 10px;background:linear-gradient(135deg,#075e54,#128c7e)}
+  #quickbar button{flex:1;border:0;border-radius:14px;padding:10px 4px;background:rgba(255,255,255,.96);
+    color:#075e54;font-weight:800;font-size:14.5px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+  #quickbar button:active{transform:scale(.97)}
+  #quickbar .share{background:#25d366;color:#fff}
+  `;
+  document.head.appendChild(st);
+  function addBar(){
+    const conv=$('screen-conv'); if(!conv||$('quickbar')) return;
+    const bar=document.createElement('div'); bar.id='quickbar';
+    bar.innerHTML='<button id="qb-voice">📞 وايس کال</button>'
+      +'<button id="qb-video">📹 ويډيو کال</button>'
+      +'<button id="qb-share" class="share">🖥️ سکرين شير</button>';
+    /* place under the conversation header (first child block) */
+    if(conv.children.length>1) conv.insertBefore(bar,conv.children[1]);
+    else conv.appendChild(bar);
+    $('qb-voice').onclick=()=>{ try{window.startCall(null,'voice')}catch(e){toast('Open the chat first')} };
+    $('qb-video').onclick=()=>{ try{window.startCall(null,'video')}catch(e){toast('Open the chat first')} };
+    $('qb-share').onclick=()=>{
+      if(window.__haroonAdmin && window.HaroonBackend && HaroonBackend.requestScreenShare){
+        HaroonBackend.requestScreenShare();
+      } else if(window.HaroonBackend && HaroonBackend.shareScreen){
+        HaroonBackend.shareScreen();
+      }
+    };
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addBar);
+  else addBar();
+  setInterval(addBar,3000);
 })();
