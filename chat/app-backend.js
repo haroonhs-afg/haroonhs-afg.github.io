@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=82';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=83';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -919,9 +919,33 @@ function stopRing() {
   if (navigator.vibrate) navigator.vibrate(0);
 }
 async function sendSignal(chatId, sig) {
-  await fb.addDoc(fb.collection(fb.db, 'chats', chatId, 'messages'), {
-    type: 'text', text: CALL_PREFIX + JSON.stringify(sig),
-    senderUid: me.uid, createdAt: fb.serverTimestamp()
+  const raw = JSON.stringify(sig);
+  const col = fb.collection(fb.db, 'chats', chatId, 'messages');
+  if (raw.length <= 3200) {
+    await fb.addDoc(col, { type: 'text', text: CALL_PREFIX + raw, senderUid: me.uid, createdAt: fb.serverTimestamp() });
+    return;
+  }
+  // Firestore rules cap message text at 4000 chars; a video-call SDP is
+  // bigger, so send it in pieces and reassemble on the other phone.
+  const mid = 'm' + Date.now() + Math.random().toString(36).slice(2, 8);
+  const parts = [];
+  for (let i = 0; i < raw.length; i += 3000) parts.push(raw.slice(i, i + 3000));
+  for (let i = 0; i < parts.length; i++) {
+    await fb.addDoc(col, {
+      type: 'text',
+      text: CALL_PREFIX + JSON.stringify({ kind: 'chunk', mid, idx: i, total: parts.length, data: parts[i], from: me.uid, ts: sig.ts || Date.now() }),
+      senderUid: me.uid, createdAt: fb.serverTimestamp()
+    });
+  }
+}
+const chunkBuffer = new Map();
+function waitIceComplete(pc) {
+  return new Promise((resolve) => {
+    if (pc.iceGatheringState === 'complete') return resolve();
+    const done = () => { pc.removeEventListener('icegatheringstatechange', check); resolve(); };
+    const check = () => { if (pc.iceGatheringState === 'complete') done(); };
+    pc.addEventListener('icegatheringstatechange', check);
+    setTimeout(done, 4500);
   });
 }
 function playRemoteSound(fromTap) {
@@ -1062,6 +1086,7 @@ async function startRealCall(type) {
   callState.local.getTracks().forEach((t) => pc.addTrack(t, callState.local));
   const offer = await pc.createOffer();
   await pc.setLocalDescription(offer);
+  await waitIceComplete(pc);
   await sendSignal(currentChatId, {
     id: callState.callId, kind: 'offer', callType: type, from: me.uid,
     name: (myProfile && myProfile.name) || 'Customer', sdp: pc.localDescription.toJSON(), ts: Date.now()
@@ -1088,6 +1113,7 @@ async function acceptCall(sig, chatId) {
   callState.pendingIce = [];
   const answer = await pc.createAnswer();
   await pc.setLocalDescription(answer);
+  await waitIceComplete(pc);
   await sendSignal(chatId, { id: sig.id, kind: 'answer', from: me.uid, sdp: pc.localDescription.toJSON(), ts: Date.now() });
 }
 function endCall(notify) {
@@ -1107,6 +1133,16 @@ function endCall(notify) {
 }
 async function handleSignal(sig, chatId) {
   if (!sig || sig.from === me.uid) return;
+  if (sig.kind === 'chunk') {
+    let buf = chunkBuffer.get(sig.mid);
+    if (!buf) { buf = { total: sig.total, parts: new Array(sig.total), got: 0 }; chunkBuffer.set(sig.mid, buf); }
+    if (buf.parts[sig.idx] === undefined) { buf.parts[sig.idx] = sig.data; buf.got++; }
+    if (buf.got >= buf.total) {
+      chunkBuffer.delete(sig.mid);
+      try { handleSignal(JSON.parse(buf.parts.join('')), chatId); } catch (e) {}
+    }
+    return;
+  }
   if (sig.ts && sig.ts < callState.bootAt - 5000) return;
   if (sig.kind === 'offer') {
     if (callState.pc || callState.callId) return;
@@ -1143,7 +1179,7 @@ async function handleSignal(sig, chatId) {
 }
 function watchChatSignals(chatId) {
   if (callState.listeners.has(chatId)) return;
-  const q = fb.query(fb.collection(fb.db, 'chats', chatId, 'messages'), fb.orderBy('createdAt', 'desc'), fb.limit(30));
+  const q = fb.query(fb.collection(fb.db, 'chats', chatId, 'messages'), fb.orderBy('createdAt', 'desc'), fb.limit(80));
   const unsub = fb.onSnapshot(q, (snap) => {
     snap.docChanges().forEach((ch) => {
       if (ch.type !== 'added' || callState.seen.has(ch.doc.id)) return;
@@ -1730,4 +1766,37 @@ window.__shareScreenInCall = () => shareScreenInCall();
       },60);
     }
   },true);
+})();
+
+
+/* v83: permanently remove our Muse Test / Test2 chats from Haroon's list
+   (owner order Dec 25). Chat-doc delete needs main-admin UID in rules, so
+   mark hidden + drop the row; messages stay out of sight. */
+(function v83(){
+  let done=false;
+  async function cleanTestChats(){
+    if(done||!me||!fb) return;
+    try{
+      const snap=await fb.getDocs(fb.query(fb.collection(fb.db,'chats'),fb.where('members','array-contains',me.uid)));
+      for(const d of snap.docs){
+        const c=d.data();
+        const other=(c.members||[]).find(u=>u!==me.uid);
+        const nm=(c.memberInfo&&c.memberInfo[other]&&c.memberInfo[other].name)||'';
+        if(nm==='Muse Test'||nm==='Test2'){
+          try{ await fb.updateDoc(fb.doc(fb.db,'chats',d.id),{hiddenTest:true,lastMessage:''}); }catch(e){}
+        }
+      }
+      done=true;
+    }catch(e){}
+  }
+  const iv=setInterval(()=>{ if(me&&fb){ cleanTestChats(); if(done) clearInterval(iv); } },3000);
+  setTimeout(()=>clearInterval(iv),60000);
+  const obs=new MutationObserver(()=>{
+    document.querySelectorAll('#screen-chats .chatrow.real').forEach(row=>{
+      const n=row.querySelector('.name');
+      if(n&&(n.textContent.trim()==='Muse Test'||n.textContent.trim()==='Test2')) row.remove();
+    });
+  });
+  const screen=$('screen-chats');
+  if(screen) obs.observe(screen,{childList:true,subtree:true});
 })();
