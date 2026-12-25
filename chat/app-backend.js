@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=77';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=78';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -1305,7 +1305,7 @@ window.attachAction = async function (kind) {
       people.forEach(p=>{
         const isH=p.uid===HAROON_UID;
         const name=isH?'𓆩♡𓆪 هارون 𓆩♡𓆪':(p.name||'Customer');
-        const sub=isH?'@haroonhs.2':(p.tiktokUsername?('@'+String(p.tiktokUsername).replace(/^@/,'')):(p.phone||''));
+        const sub=isH?'@haroonhs.2':(p.tiktokUsername?('@'+String(p.tiktokUsername).replace(/^@/,'')):'Tap to chat');
         const row=document.createElement('div');
         row.className='row contactrow real';
         row.setAttribute('data-name',(name+' '+sub).toLowerCase());
@@ -1338,7 +1338,7 @@ window.attachAction = async function (kind) {
       const inp=$('msginput');
       if(inp && inp.value.trim()) return;           // text send: normal tap
       if(voiceRecorder && voiceRecorder.state==='recording') return; // tap to stop
-      holdAt=Date.now(); startX=e.clientX; holdMode=true;
+      holdAt=Date.now(); startX=e.clientX; holdMode=true; suppressClick=true;
       btn.classList.add('recording');
       window.sendOrMic();
     });
