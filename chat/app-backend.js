@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=93';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=94';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -2319,4 +2319,42 @@ window.__shareScreenInCall = () => shareScreenInCall();
     screen.insertBefore(box,screen.firstChild);
   }
   sync(); setInterval(sync,700);
+})();
+
+
+/* v94 (owner order Dec 26): chat mark like WhatsApp's — green speech
+   bubble with a phone inside (generic drawing, not their logo file),
+   and WhatsApp Business order/design: Chats header -> search ->
+   filter chips -> chat list -> bottom tabs Chats/Updates/Communities/
+   Calls/Tools -> green round new-chat button; conversation header
+   back/avatar/name/video/voice/menu; composer emoji/text/attach/
+   camera/mic. His welcome banner, colorful background, Services
+   orbits, swipe pages and Haroon-only My page all stay. */
+(function v94waDesign(){
+  const st=document.createElement('style');
+  st.textContent=`
+  .fab{border-radius:50% !important;background:#25d366 !important;
+    display:flex !important;align-items:center;justify-content:center;
+    box-shadow:0 4px 14px rgba(0,0,0,.30) !important}
+  .fab svg{width:30px;height:30px;fill:#fff}
+  #bottomnav button .ic svg{width:23px;height:23px;fill:currentColor;vertical-align:middle}
+  #bottomnav button.on{color:#008069 !important}
+  #bottomnav button.on .ic{background:#d9fdd3 !important}
+  #page-chat svg{width:19px;height:19px;fill:currentColor;vertical-align:-3px;margin-right:5px}
+  .convhead{background:#008069 !important}
+  .composer{background:transparent !important}
+  .composer .box{box-shadow:0 1px 4px rgba(11,20,26,.18)}
+  .sendbtn{background:#00a884 !important}`;
+  document.head.appendChild(st);
+  const bubblePhone='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2C6.5 2 2 6.1 2 11.2c0 1.8.5 3.5 1.5 5L2.6 20c-.1.4.3.8.7.7l3.9-1c1.4.8 3 1.2 4.8 1.2 5.5 0 10-4.1 10-9.2S17.5 2 12 2zm0 16.9c-1.5 0-3-.4-4.3-1.2l-.3-.2-2.3.6.6-2.2-.2-.3C4.7 14.3 4.2 12.8 4.2 11.2 4.2 7.3 7.7 4.1 12 4.1s7.8 3.2 7.8 7.1-3.5 7.7-7.8 7.7zm4.4-5.6c-.2-.1-1.4-.7-1.6-.8-.2-.1-.4-.1-.6.1l-.7.9c-.1.2-.3.2-.5.1-2.4-1.2-4-2.7-5-4.7-.1-.2 0-.4.1-.5l.4-.5c.1-.1.2-.3.3-.5v-.4c0-.1-.5-1.3-.7-1.8-.2-.5-.4-.4-.6-.4h-.5c-.2 0-.5.1-.7.3-.9.9-1.1 2.2-.3 3.9 1 2.2 2.8 4.2 5.1 5.5 1.7 1 2.4 1.1 3.2.9.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1l-.4-.3z"/></svg>';
+  function apply(){
+    document.querySelectorAll('.fab[title="New chat"]').forEach(el=>{
+      if(!el.dataset.waIcon){ el.innerHTML=bubblePhone; el.dataset.waIcon='1'; }});
+    const tab=document.querySelector('#bottomnav button[data-tab="chats"] .ic');
+    if(tab && !tab.dataset.waIcon){ tab.innerHTML=bubblePhone; tab.dataset.waIcon='1'; }
+    const pc=document.getElementById('page-chat');
+    if(pc && !pc.dataset.waIcon){
+      pc.innerHTML=bubblePhone+'Chat'; pc.dataset.waIcon='1'; }
+  }
+  apply(); setInterval(apply,900);
 })();
