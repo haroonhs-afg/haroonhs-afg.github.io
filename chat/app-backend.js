@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=96';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=100';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -2257,58 +2257,7 @@ window.__shareScreenInCall = () => shareScreenInCall();
     }
   }
   privacy(); setInterval(privacy,600);
-  let sx=null,sy=null,dx=0,dy=0,dragging=false,suppressClick=false;
-  const main=()=>document.getElementById('main');
-  function reset(animate){
-    const m=main(); if(!m) return;
-    if(animate && m.animate) m.animate(
-      [{transform:m.style.transform||'translateX(0)'},{transform:'translateX(0)'}],
-      {duration:180,easing:'ease-out'});
-    m.style.transform=''; m.style.transition='';
-  }
-  document.addEventListener('touchstart',(e)=>{
-    sx=null; dragging=false; dx=0; dy=0;
-    if(e.touches.length!==1) return;
-    if(e.target.closest && e.target.closest(
-      'input,textarea,select,.sheet,.composer,.chips,.statusrow,#screen-conv,#screen-call,video')) return;
-    const active=document.querySelector('.screen.active');
-    if(!active || active.id==='screen-conv' || active.id==='screen-call') return;
-    sx=e.touches[0].clientX; sy=e.touches[0].clientY;
-  },{passive:true});
-  document.addEventListener('touchmove',(e)=>{
-    if(sx===null || e.touches.length!==1) return;
-    dx=e.touches[0].clientX-sx; dy=e.touches[0].clientY-sy;
-    if(!dragging && Math.abs(dx)>14 && Math.abs(dx)>Math.abs(dy)*1.4) dragging=true;
-    if(dragging){
-      const m=main();
-      if(m){ m.style.transition='none';
-        m.style.transform='translateX('+Math.max(-90,Math.min(90,dx*0.35))+'px)'; }
-    }
-  },{passive:true});
-  document.addEventListener('touchend',()=>{
-    if(sx===null) return;
-    const wasDragging=dragging, fdx=dx, fdy=dy;
-    sx=null; dragging=false;
-    if(!wasDragging || Math.abs(fdx)<55 || Math.abs(fdx)<Math.abs(fdy)*1.4){ reset(true); return; }
-    const active=document.querySelector('.screen.active');
-    const aid=active?active.id:'';
-    let target=null;
-    if(aid==='screen-services' && fdx>0) target='chat';       /* swipe right -> page 2 */
-    else if(aid!=='screen-services' && fdx<0) target='services'; /* swipe left -> page 1 */
-    if(!target){ reset(true); return; }
-    suppressClick=true; setTimeout(()=>{suppressClick=false;},350);
-    reset(false);
-    if(window.setPage) window.setPage(target);
-    const m=main();
-    if(m && m.animate) m.animate(
-      [{transform:'translateX('+(target==='chat'?46:-46)+'px)',opacity:.55},
-       {transform:'translateX(0)',opacity:1}],
-      {duration:260,easing:'cubic-bezier(.2,.8,.25,1)'});
-  },{passive:true});
-  document.addEventListener('touchcancel',()=>{ sx=null; dragging=false; reset(true); },{passive:true});
-  document.addEventListener('click',(e)=>{
-    if(suppressClick){ e.preventDefault(); e.stopPropagation(); suppressClick=false; }
-  },true);
+  /* v100: swipe handled once, inline in index.html */
 })();
 
 
@@ -2438,60 +2387,7 @@ window.__shareScreenInCall = () => shareScreenInCall();
   }
   settingsRows(); setInterval(settingsRows,700);
 
-  /* Reliable full-page swipe, capture phase so it wins over v92:
-     RIGHT on Page 1 -> customers; LEFT on Page 2 -> Page 1. */
-  let sx=null,sy=null,dx=0,dy=0,horiz=false;
-  const main=()=>document.getElementById('main');
-  function clearDrag(){
-    const m=main(); if(m){ m.style.transform=''; m.style.transition=''; }
-  }
-  document.addEventListener('touchstart',(e)=>{
-    sx=null; dx=0; dy=0; horiz=false;
-    if(e.touches.length!==1) return;
-    if(e.target.closest && e.target.closest(
-      'input,textarea,select,.sheet,.overlay,#composer,.composer,#screen-conv,#screen-call,video')) return;
-    const active=document.querySelector('.screen.active');
-    if(!active || active.id==='screen-conv' || active.id==='screen-call') return;
-    sx=e.touches[0].clientX; sy=e.touches[0].clientY;
-  },{passive:true,capture:true});
-  document.addEventListener('touchmove',(e)=>{
-    if(sx===null || e.touches.length!==1) return;
-    dx=e.touches[0].clientX-sx; dy=e.touches[0].clientY-sy;
-    if(!horiz && Math.abs(dx)>12 && Math.abs(dx)>Math.abs(dy)*1.2) horiz=true;
-    if(horiz){
-      e.preventDefault(); /* stop browser taking the gesture */
-      const m=main();
-      if(m){ m.style.transition='none';
-        m.style.transform='translateX('+Math.max(-110,Math.min(110,dx*0.4))+'px)'; }
-    }
-  },{passive:false,capture:true});
-  document.addEventListener('touchend',(e)=>{
-    if(sx===null) return;
-    const fdx=dx,fdy=dy,was=horiz;
-    sx=null; horiz=false;
-    if(!was || Math.abs(fdx)<40 || Math.abs(fdx)<Math.abs(fdy)*1.2){ clearDrag(); return; }
-    const active=document.querySelector('.screen.active');
-    const aid=active?active.id:'';
-    let target=null;
-    if(aid==='screen-services' && fdx>0) target='chat';        /* swipe RIGHT -> customers */
-    else if(aid!=='screen-services' && fdx<0) target='services'; /* swipe LEFT -> page 1 */
-    clearDrag();
-    if(!target) return;
-    e.preventDefault(); e.stopPropagation();
-    window.setPage(target);
-    const m=main();
-    if(m && m.animate) m.animate(
-      [{transform:'translateX('+(target==='chat'?-56:56)+'px)',opacity:.5},
-       {transform:'translateX(0)',opacity:1}],
-      {duration:280,easing:'cubic-bezier(.2,.8,.25,1)'});
-    /* swallow the click that follows the swipe */
-    const swallow=(ev)=>{ ev.preventDefault(); ev.stopPropagation();
-      document.removeEventListener('click',swallow,true); };
-    document.addEventListener('click',swallow,true);
-    setTimeout(()=>document.removeEventListener('click',swallow,true),400);
-  },{passive:false,capture:true});
-  document.addEventListener('touchcancel',()=>{ sx=null; horiz=false; clearDrag(); },
-    {passive:true,capture:true});
+  /* v100: swipe handled once, inline in index.html */
 })();
 
 

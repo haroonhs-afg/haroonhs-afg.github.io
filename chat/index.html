@@ -598,6 +598,8 @@ body{color:var(--text)}
 /* v99: one small beautiful round profile photo above page-1 items */
 .v99-top-photo{width:64px;height:64px;margin:12px auto 2px;border-radius:50%;background-image:var(--haroon-photo-prev,var(--haroon-photo));background-size:cover;background-position:center;background-repeat:no-repeat;border:3px solid #f5c542;box-shadow:0 0 0 3px #fff,0 8px 20px rgba(6,95,82,.35)}
 #screen-services,#screen-services *,#screen-chats,#screen-chats *{touch-action:pan-y !important;-webkit-user-drag:none}
+html,body{overscroll-behavior-x:none}
+main{overflow-x:hidden !important;overscroll-behavior-x:none;touch-action:pan-y}
 #screen-services img,#screen-chats img{pointer-events:none}
 /* header right icons smaller (owner Dec 24) */
 .top.coverhead .iconbtn{width:32px!important;height:32px!important;font-size:16px!important;flex:none}
@@ -614,7 +616,6 @@ body{color:var(--text)}
   <div class="top coverhead" id="maintop" title="Tap the background to change background photo" onclick="if(event.target===this||event.target.classList.contains('coverbg')||event.target.classList.contains('coverveil'))pickPhoto('cover')">
     <div class="coverbg" aria-hidden="true"></div>
     <div class="coverveil" aria-hidden="true"></div>
-    <div class="ava haroon-photo-prev bigava" role="button" title="Change profile photo" aria-label="Haroon profile photo — tap to change profile photo" onclick="pickPhoto('profile')"></div>
     <div class="headname"><h1><span class="haroonname"><span class="hornament" aria-hidden="true">𓆩♡𓆪</span><span class="hname-txt">هارون</span><span class="hornament" aria-hidden="true">𓆩♡𓆪</span></span></h1><small><a class="ttlink" href="https://www.tiktok.com/@haroonhs.2" target="_blank" rel="noopener" onclick="event.stopPropagation()">@haroonhs.2</a></small></div>
     <div class="sp"></div>
     <button class="iconbtn" aria-label="Colors" onclick="openColors()">🎨</button>
@@ -1331,8 +1332,7 @@ function syncNav(name){
 }
 function setPage(p){
   if(p==='services'){showScreen('screen-services');return;}
-  if(mode==='admin'){showScreen('screen-admin');}
-  else{showScreen('screen-'+lastTab);syncNav(lastTab);}
+  showScreen('screen-chats');syncNav('chats'); /* page 2 = customers, never My page */
 }
 
 var HAROON_NAME_HTML='<span class="haroonname"><span class="hornament" aria-hidden="true">𓆩♡𓆪</span><span class="hname-txt">هارون</span><span class="hornament" aria-hidden="true">𓆩♡𓆪</span></span>';
@@ -1373,7 +1373,6 @@ function chatWithHaroon(service){
 /* v92: page swipe lives in app-backend.js */
 function tab(name,btn){
   lastTab=name;syncNav(name);
-  if(mode==='admin'&&name==='chats'){showScreen('screen-admin');return;}
   showScreen('screen-'+name);
 }
 function setMode(m){
@@ -2116,30 +2115,31 @@ renderDevices();
 function copyNum(n){if(navigator.clipboard)navigator.clipboard.writeText(n);toast('کاپي شو: '+n);}
 </script>
 <script>
-/* v99 (owner Dec 26): swipe RIGHT anywhere on page 1 -> customers page;
-   swipe LEFT on customers page -> page 1. Inline (not in backend module)
-   so it works immediately even if Firebase import is slow. */
-(function v99swipe(){
-  var sx=null,sy=null,dx=0,dy=0,horiz=false,activeId='';
-  function mainEl(){return document.getElementById('main');}
-  function clearDrag(){var m=mainEl();if(m){m.style.transform='';m.style.transition='';}}
+/* v100 (owner Dec 26): ONE swipe handler. Swipe RIGHT anywhere on
+   page 1 -> customers; swipe LEFT on customers -> page 1.
+   Direct DOM screen switching (no setPage/mode), pointer+touch,
+   document capture, works before backend module loads. */
+(function v100swipe(){
+  var sx=null,sy=null,dx=0,dy=0,horiz=false,aid='',pid=null;
   function excluded(t){
     return t && t.closest && t.closest('input,textarea,select,.sheet,.overlay,#composer,.composer,#screen-conv,#screen-call,video,.pageswitch,#bottomnav');
   }
-  function finish(){
+  function turn(){
     if(sx===null)return;
-    var fdx=dx,fdy=dy,was=horiz,aid=activeId;
-    sx=null;horiz=false;dx=0;dy=0;
-    clearDrag();
-    if(!was||Math.abs(fdx)<32||Math.abs(fdx)<Math.abs(fdy))return;
-    var target=null;
-    if(aid==='screen-services'&&fdx>0)target='chat';
-    else if(aid!=='screen-services'&&fdx<0)target='services';
-    if(!target)return;
-    if(window.setPage)window.setPage(target);
-    var m=mainEl();
+    var fdx=dx,fdy=dy,was=horiz,a=aid;
+    sx=null;pid=null;horiz=false;dx=0;dy=0;
+    var m=document.getElementById('main');
+    if(m){m.style.transform='';m.style.transition='';}
+    if(!was||Math.abs(fdx)<24||Math.abs(fdx)<Math.abs(fdy))return;
+    var dest=null;
+    if(a==='screen-services'&&fdx>0)dest='screen-chats';
+    else if(a!=='screen-services'&&fdx<0)dest='screen-services';
+    if(!dest)return;
+    if(typeof showScreen==='function')showScreen(dest);
+    else{document.querySelectorAll('.screen').forEach(function(el){el.classList.toggle('active',el.id===dest);});}
+    if(dest==='screen-chats'&&typeof syncNav==='function')syncNav('chats');
     if(m&&m.animate)m.animate(
-      [{transform:'translateX('+(target==='chat'?-56:56)+'px)',opacity:.5},
+      [{transform:'translateX('+(dest==='screen-chats'?-56:56)+'px)',opacity:.5},
        {transform:'translateX(0)',opacity:1}],
       {duration:280,easing:'cubic-bezier(.2,.8,.25,1)'});
     var swallow=function(ev){ev.preventDefault();ev.stopPropagation();
@@ -2147,38 +2147,62 @@ function copyNum(n){if(navigator.clipboard)navigator.clipboard.writeText(n);toas
     document.addEventListener('click',swallow,true);
     setTimeout(function(){document.removeEventListener('click',swallow,true);},400);
   }
-  document.addEventListener('touchstart',function(e){
-    sx=null;dx=0;dy=0;horiz=false;
-    if(e.touches.length!==1||excluded(e.target))return;
+  function begin(x,y,target,id){
+    sx=null;dx=0;dy=0;horiz=false;pid=null;
+    if(excluded(target))return;
     var active=document.querySelector('.screen.active');
     if(!active||active.id==='screen-conv'||active.id==='screen-call')return;
-    activeId=active.id;
-    sx=e.touches[0].clientX;sy=e.touches[0].clientY;
-  },{passive:true,capture:true});
-  document.addEventListener('touchmove',function(e){
-    if(sx===null||e.touches.length!==1)return;
-    dx=e.touches[0].clientX-sx;dy=e.touches[0].clientY-sy;
-    if(!horiz&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy))horiz=true;
+    aid=active.id;sx=x;sy=y;pid=id;
+  }
+  function move(x,y,e){
+    if(sx===null)return;
+    dx=x-sx;dy=y-sy;
+    if(!horiz&&Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))horiz=true;
     if(horiz){
-      e.preventDefault();e.stopPropagation();
-      var m=mainEl();
+      if(e&&e.cancelable)e.preventDefault();
+      if(e)e.stopPropagation();
+      var m=document.getElementById('main');
       if(m){m.style.transition='none';
         m.style.transform='translateX('+Math.max(-110,Math.min(110,dx*0.4))+'px)';}
     }
+  }
+  document.addEventListener('touchstart',function(e){
+    if(e.touches.length!==1){sx=null;return;}
+    begin(e.touches[0].clientX,e.touches[0].clientY,e.target,'t');
+  },{passive:true,capture:true});
+  document.addEventListener('touchmove',function(e){
+    if(e.touches.length===1)move(e.touches[0].clientX,e.touches[0].clientY,e);
   },{passive:false,capture:true});
   document.addEventListener('touchend',function(e){
     if(sx!==null&&e.changedTouches&&e.changedTouches.length){
       dx=e.changedTouches[0].clientX-sx;dy=e.changedTouches[0].clientY-sy;
-      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy))horiz=true;
+      if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))horiz=true;
     }
-    var willTurn=horiz&&Math.abs(dx)>=32;
-    finish();
-    if(willTurn){e.preventDefault();e.stopPropagation();}
+    var will=horiz&&Math.abs(dx)>=24;
+    turn();
+    if(will){e.preventDefault();e.stopPropagation();}
   },{passive:false,capture:true});
-  document.addEventListener('touchcancel',function(){finish();},{passive:true,capture:true});
+  document.addEventListener('touchcancel',function(){turn();},{passive:true,capture:true});
+  document.addEventListener('pointerdown',function(e){
+    if(e.pointerType==='touch')return; /* touch path above */
+    begin(e.clientX,e.clientY,e.target,e.pointerId);
+  },{passive:true,capture:true});
+  document.addEventListener('pointermove',function(e){
+    if(e.pointerType==='touch'||pid!==e.pointerId)return;
+    move(e.clientX,e.clientY,e);
+  },{passive:false,capture:true});
+  document.addEventListener('pointerup',function(e){
+    if(e.pointerType==='touch'||pid!==e.pointerId)return;
+    dx=e.clientX-sx;dy=e.clientY-sy;
+    if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy))horiz=true;
+    turn();
+  },{passive:false,capture:true});
+  document.addEventListener('pointercancel',function(e){
+    if(e.pointerType!=='touch'&&pid===e.pointerId)turn();
+  },{passive:true,capture:true});
 })();
 </script>
-<script type="module" src="app-backend.js?v=99"></script>
+<script type="module" src="app-backend.js?v=100"></script>
 <button id="installfab" class="installfab" onclick="installApp()">⬇️ Install app</button>
 <script>
 (function(){
