@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=90';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=91';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -45,6 +45,46 @@ let currentChatId = null;
 let currentOtherUid = null;
 let unsubMessages = null;
 let unsubChats = null;
+/* v91 WhatsApp-Business ticks: receipts live on the chat doc
+   (member update is allowed by current rules, no rules change).
+   receipts[uid] = { deliveredAt, readAt } written by that person. */
+let currentReceipts = {};
+let unsubChatDoc = null;
+let unsubPresence = null;
+const deliveredMarkedFor = {};
+const readMarkedFor = {};
+const tsMillis = (t) => (t && t.toMillis ? t.toMillis() : 0);
+function tickHTML(m) {
+  const created = tsMillis(m.createdAt);
+  const r = (currentOtherUid && currentReceipts[currentOtherUid]) || {};
+  if (created && tsMillis(r.readAt) >= created) return ' <span class="ticks blue">✓✓</span>';
+  if (created && tsMillis(r.deliveredAt) >= created) return ' <span class="ticks">✓✓</span>';
+  return ' <span class="ticks">✓</span>';
+}
+function refreshTicks() {
+  document.querySelectorAll('.bubble.real.out').forEach((b) => {
+    const t = b.querySelector('.ticks'); if (!t) return;
+    const created = Number(b.dataset.ts || 0);
+    const r = (currentOtherUid && currentReceipts[currentOtherUid]) || {};
+    if (created && tsMillis(r.readAt) >= created) { t.textContent = '✓✓'; t.classList.add('blue'); }
+    else if (created && tsMillis(r.deliveredAt) >= created) { t.textContent = '✓✓'; t.classList.remove('blue'); }
+    else { t.textContent = '✓'; t.classList.remove('blue'); }
+  });
+}
+function markDelivered(chatId, updatedMillis) {
+  if (!me || !chatId || deliveredMarkedFor[chatId] >= updatedMillis) return;
+  deliveredMarkedFor[chatId] = updatedMillis;
+  fb.setDoc(fb.doc(fb.db, 'chats', chatId),
+    { receipts: { [me.uid]: { deliveredAt: fb.serverTimestamp() } } }, { merge: true }).catch(() => {});
+}
+function markRead(chatId, latestIncomingMillis) {
+  if (!me || !chatId || document.visibilityState !== 'visible') return;
+  if (latestIncomingMillis && readMarkedFor[chatId] >= latestIncomingMillis) return;
+  readMarkedFor[chatId] = latestIncomingMillis || Date.now();
+  fb.setDoc(fb.doc(fb.db, 'chats', chatId),
+    { receipts: { [me.uid]: { deliveredAt: fb.serverTimestamp(), readAt: fb.serverTimestamp() } },
+      unread: { [me.uid]: 0 } }, { merge: true }).catch(() => {});
+}
 let pendingServiceText = '';
 
 const isHaroonMe = () => Boolean(me && me.phoneVerified && me.phone === HAROON_PHONE);
@@ -476,7 +516,11 @@ async function afterSignIn() {
   fb.setDoc(uref, { online: true, lastSeen: fb.serverTimestamp() }, { merge: true }).catch(() => {});
   document.addEventListener('visibilitychange', () => {
     fb.setDoc(uref, { online: document.visibilityState === 'visible', lastSeen: fb.serverTimestamp() }, { merge: true }).catch(() => {});
+    if (document.visibilityState === 'visible' && currentChatId) markRead(currentChatId, readMarkedFor[currentChatId] ? readMarkedFor[currentChatId] + 1 : 1);
   });
+  setInterval(() => {
+    if (document.visibilityState === 'visible') fb.setDoc(uref, { online: true, lastSeen: fb.serverTimestamp() }, { merge: true }).catch(() => {});
+  }, 60000);
   // this device (linked devices list, max 10 enforced in UI)
   try {
     const devId = localStorage.getItem('haroon-device-id') || ('dev-' + Math.random().toString(36).slice(2, 10));
@@ -526,6 +570,7 @@ function listenChats() {
       const info = (c.memberInfo && c.memberInfo[otherUid]) || {};
       const name = otherUid === HAROON_UID ? '𓆩♡𓆪 هارون 𓆩♡𓆪' : (info.name || 'Customer');
       const unread = (c.unread && c.unread[me.uid]) || 0;
+      if (unread > 0) markDelivered(d.id, tsMillis(c.updatedAt) || Date.now());
       const row = document.createElement('div');
       row.className = 'row chatrow real';
       row.setAttribute('data-name', name);
@@ -568,7 +613,24 @@ async function openRealChat(otherUid, prefill, existingChatId, displayName) {
   } else {
     fb.setDoc(cref, { unread: { [me.uid]: 0 } }, { merge: true }).catch(() => {});
   }
+  if (unsubChatDoc) unsubChatDoc();
+  currentReceipts = {};
+  unsubChatDoc = fb.onSnapshot(cref, (cs) => {
+    currentReceipts = (cs.exists() && cs.data().receipts) || {};
+    refreshTicks();
+  }, () => {});
+  if (unsubPresence) unsubPresence();
+  unsubPresence = fb.onSnapshot(fb.doc(fb.db, 'users', otherUid), (us) => {
+    if (currentOtherUid !== otherUid) return;
+    const el = $('conv-status'); if (!el) return;
+    const u = us.exists() ? us.data() : {};
+    const seen = tsMillis(u.lastSeen);
+    if (u.online && seen && Date.now() - seen < 150000) el.textContent = 'online';
+    else if (seen) el.textContent = 'last seen ' + new Date(seen).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    else el.textContent = '';
+  }, () => {});
   listenMessages();
+  markRead(currentChatId, 1);
   if (prefill) {
     const inp = $('msginput');
     inp.value = 'Hello brother 🌹 I want ' + prefill + '.';
@@ -587,7 +649,8 @@ async function openRealChat(otherUid, prefill, existingChatId, displayName) {
   .bubble.in{border-top-left-radius:0 !important;margin-right:auto !important;margin-left:0 !important;align-self:flex-start}
   .bubble.out{border-top-right-radius:0 !important;margin-left:auto !important;margin-right:0 !important;align-self:flex-end}
   .bubble .time{font-size:11px !important;margin-top:1px !important;float:right;margin-left:10px;position:relative;top:5px}
-  .bubble .ticks{color:#53bdeb;font-size:12px;letter-spacing:-3px}
+  .bubble .ticks{color:#8696a0;font-size:12px;letter-spacing:-3px}
+  .bubble .ticks.blue{color:#53bdeb}
   .bubble img{border-radius:6px !important}
   .vplayer{display:flex;align-items:center;gap:8px;min-width:238px;max-width:300px;padding:4px 2px 2px}
   .vplay{flex:0 0 42px;width:42px;height:42px;border-radius:50%;border:0;background:transparent;color:#54656f;font-size:26px;line-height:1;cursor:pointer;padding:0}
@@ -659,6 +722,7 @@ function listenMessages() {
       div.className = 'bubble real ' + (mine ? 'out' : 'in');
       div.dataset.mid = d.id;
       div.dataset.mine = mine ? '1' : '';
+      div.dataset.ts = tsMillis(m.createdAt);
       div.dir = 'auto';
       div.style.cursor = 'pointer';
       div.title = 'Tap for delete options';
@@ -673,17 +737,20 @@ function listenMessages() {
             : isDoc
               ? '<a href="' + esc(m.photoURL) + '" target="_blank" rel="noopener" style="color:#075e54;font-weight:700">⬇️ Open file</a><br>'
               : '<img src="' + esc(m.photoURL) + '" alt="Photo" style="max-width:220px;border-radius:10px;display:block">')
-          + (!isAudio && m.text ? esc(m.text) : '') + '<div class="time">' + time + (mine ? ' <span class="ticks">✓✓</span>' : '') + '</div>';
+          + (!isAudio && m.text ? esc(m.text) : '') + '<div class="time">' + time + (mine ? tickHTML(m) : '') + '</div>';
       } else if (m.type === 'screenShareRequest' && !mine) {
         div.innerHTML = esc(m.text || '')
           + '<br><button class="btn" style="margin-top:8px" onclick="HaroonBackend.shareScreen()">🖥️ Share screen</button>'
           + '<div class="time">' + time + '</div>';
       } else {
-        div.innerHTML = esc(m.text || '') + '<div class="time">' + time + (mine ? ' <span class="ticks">✓✓</span>' : '') + '</div>';
+        div.innerHTML = esc(m.text || '') + '<div class="time">' + time + (mine ? tickHTML(m) : '') + '</div>';
       }
       bg.appendChild(div);
     });
     const main = $('main'); if (main) main.scrollTop = main.scrollHeight;
+    let latestIncoming = 0;
+    snap.forEach((d) => { const m = d.data(); if (m.senderUid !== me.uid) latestIncoming = Math.max(latestIncoming, tsMillis(m.createdAt)); });
+    if (latestIncoming) markRead(currentChatId, latestIncoming);
   }, () => {});
 }
 
