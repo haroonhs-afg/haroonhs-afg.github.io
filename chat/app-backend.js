@@ -2879,3 +2879,312 @@ window.__shareScreenInCall = () => shareScreenInCall();
   function sync(){ chatsHead(); bottomNav(); contactsScreen(); toolsScreen(); settingsScreen(); }
   sync(); setInterval(sync,800);
 })();
+
+
+/* v98 (owner video part 2, Dec 26): conversation screen exactly
+   WhatsApp Business style — header back/avatar/name+last seen/video/
+   voice/menu, doodle wallpaper, Today pill, truthful privacy banner
+   (no false end-to-end encryption claim), own green bubble right with
+   time+tick, catalogue bar above composer for Haroon, composer emoji/
+   Message/attach/camera/round mic-send, attach grid in video order,
+   unknown-contact card (Safety tools, Block/Add, unread divider),
+   contact info sheet. Functional where possible, honest toast else. */
+(function v98conv(){
+  const doodle="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cg fill='none' stroke='%23000' stroke-opacity='0.055' stroke-width='2'%3E%3Ccircle cx='28' cy='30' r='11'/%3E%3Cpath d='M78 18l3 7 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z'/%3E%3Cpath d='M132 26c4-6 14-2 12 5-1 6-8 9-12 13-4-4-11-7-12-13-2-7 8-11 12-5z'/%3E%3Crect x='20' y='78' width='20' height='14' rx='4'/%3E%3Cpath d='M86 74c8 0 8 12 0 12s-8-12 0-12z'/%3E%3Cpath d='M128 82h22M139 71v22'/%3E%3Cpath d='M34 128l10-14 10 14z'/%3E%3Ccircle cx='92' cy='132' r='7'/%3E%3Cpath d='M136 122c6 6 6 14 0 20-6-6-6-14 0-20z'/%3E%3Cpath d='M58 158c5-5 13 0 10 7l-10 8-10-8c-3-7 5-12 10-7z'/%3E%3C/g%3E%3C/svg%3E";
+  const st=document.createElement('style');
+  st.textContent=`
+  #screen-conv .convhead{background:#fff !important;color:#111b21 !important;
+    box-shadow:0 1px 3px rgba(11,20,26,.14);padding:8px 6px}
+  #screen-conv .convhead .iconbtn{color:#111b21 !important;background:transparent !important;
+    width:40px;height:40px;font-size:21px}
+  #screen-conv .convhead .name{font-size:16.5px;color:#111b21}
+  #screen-conv .convhead .st{color:#667781;font-size:12.5px;opacity:1}
+  #screen-conv .convhead .ava{width:42px;height:42px}
+  #chatbg{background-color:var(--chatbg,#ece5dd) !important;
+    background-image:url("${doodle}") !important;background-size:180px 180px !important}
+  #chatbg .datechip{background:#fff !important;color:#54656f !important;border-radius:8px;
+    padding:6px 12px;font-size:12.5px;box-shadow:0 1px 2px rgba(11,20,26,.16)}
+  #chatbg .encchip{background:#fdf3c6 !important;color:#5b4b00 !important;border-radius:10px;
+    padding:8px 12px;font-size:12.5px;line-height:1.45;text-align:center;
+    box-shadow:0 1px 2px rgba(11,20,26,.14)}
+  #chatbg .bubble.out{background:#d9fdd3 !important}
+  #chatbg .bubble.in{background:#fff !important}
+  #quickbar{display:none !important}
+  #composer{background:transparent !important;padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+  #composer .box{background:#fff !important;border-radius:999px !important;
+    box-shadow:0 1px 4px rgba(11,20,26,.2);padding:4px 6px !important}
+  #composer .sendbtn{border-radius:50% !important;background:#00a884 !important;
+    width:50px;height:50px;flex:none;box-shadow:0 2px 6px rgba(0,168,132,.45)}
+  #v98-catalogue{display:none;margin:0 10px 2px;background:#fff;border-radius:12px;
+    box-shadow:0 1px 4px rgba(11,20,26,.16);padding:11px 14px;font-size:14.5px;color:#111b21;
+    cursor:pointer;align-items:center;gap:10px}
+  #v98-catalogue .ci{width:34px;height:34px;border-radius:50%;background:#d9fdd3;
+    display:flex;align-items:center;justify-content:center;font-size:18px;flex:none}
+  #v98-catalogue.show{display:flex}
+  #sheet-attach .attachgrid{grid-template-columns:repeat(4,1fr);gap:18px 6px}
+  #sheet-attach .attachgrid .circle{width:58px;height:58px;font-size:25px}
+  .v98-card{background:#fff;border-radius:14px;box-shadow:0 1px 4px rgba(11,20,26,.18);
+    margin:4px 2px 12px;padding:16px 14px 12px;text-align:center}
+  .v98-card .ava{width:72px;height:72px;font-size:30px;margin:0 auto 8px;background:#128c7e}
+  .v98-card .nm{font-size:17px;font-weight:700;color:#111b21}
+  .v98-card .safety{display:flex;align-items:center;gap:10px;text-align:left;margin:14px 2px 4px;
+    padding:10px 4px;border-top:1px solid #f0f2f5;cursor:pointer;font-size:15px;color:#111b21}
+  .v98-card .safety small{display:block;color:#667781;font-size:12.5px;margin-top:1px}
+  .v98-card .btns{display:flex;gap:10px;margin-top:10px}
+  .v98-card .btns button{flex:1;border:0;border-radius:999px;padding:11px;font-size:15px;
+    font-weight:700;cursor:pointer}
+  .v98-card .block{background:#fdecec;color:#ea0038}
+  .v98-card .add{background:#00a884;color:#fff}
+  .v98-divider{display:flex;align-items:center;gap:10px;margin:10px 0;color:#008069;
+    font-size:12.5px;font-weight:700}
+  .v98-divider::before,.v98-divider::after{content:"";flex:1;height:1px;background:rgba(0,128,105,.35)}
+  #sheet-contactinfo{max-height:88%;overflow-y:auto;padding:0 0 18px}
+  #sheet-contactinfo .ci-head{text-align:center;padding:20px 16px 6px}
+  #sheet-contactinfo .ci-head .ava{width:96px;height:96px;font-size:40px;margin:0 auto 10px;background:#128c7e}
+  #sheet-contactinfo .ci-head .nm{font-size:20px;font-weight:700;color:#111b21}
+  #sheet-contactinfo .ci-head .st{color:#667781;font-size:13.5px;margin-top:2px}
+  #sheet-contactinfo .ci-actions{display:flex;justify-content:space-around;padding:16px 10px 6px}
+  #sheet-contactinfo .ci-actions button{background:none;border:0;cursor:pointer;font-size:13px;color:#008069;font-weight:600}
+  #sheet-contactinfo .ci-actions .circle{width:52px;height:52px;border-radius:50%;background:#d9fdd3;
+    display:flex;align-items:center;justify-content:center;font-size:23px;margin:0 auto 5px}
+  #sheet-contactinfo .toolrow .tic{background:#d9fdd3;color:#075e54}
+  `;
+  document.head.appendChild(st);
+
+  const $id=(i)=>document.getElementById(i);
+  function convName(){ const n=$id('conv-name'); return n?n.textContent.trim():''; }
+  function isHaroonChat(){ return convName().includes('هارون'); }
+  function store(key){ try{ return JSON.parse(localStorage.getItem(key)||'[]'); }catch(e){ return []; } }
+  function save(key,v){ try{ localStorage.setItem(key,JSON.stringify(v)); }catch(e){} }
+
+  /* ---- header: back / avatar / name+last seen / video / voice / ⋮ ---- */
+  function header(){
+    const head=document.querySelector('#screen-conv .convhead');
+    if(!head || head.dataset.v98) return;
+    head.dataset.v98='1';
+    const ava=$id('conv-ava');
+    const nameBox=ava?ava.nextElementSibling:null;
+    if(ava){ ava.style.cursor='pointer'; ava.onclick=()=>window.__v98contactInfo(); }
+    if(nameBox){ nameBox.style.cursor='pointer'; nameBox.onclick=()=>window.__v98contactInfo(); }
+    Array.from(head.querySelectorAll('button.iconbtn')).forEach(b=>{
+      const t=(b.title||'')+b.textContent;
+      if(/Share screen|🖥/.test(t)) b.remove(); /* share lives in ⋮ + contact info */
+      if(/Video/.test(t)) b.textContent='📹';
+      if(/Voice/.test(t)) b.textContent='📞';
+      if(b.textContent.trim()==='⋮') b.setAttribute('onclick',"__v98convMenu(event)");
+    });
+    /* video before voice before ⋮ */
+    const btns=Array.from(head.querySelectorAll('button.iconbtn'));
+    const vid=btns.find(b=>/Video/.test(b.title||''));
+    const voi=btns.find(b=>/Voice/.test(b.title||''));
+    const dots=btns.find(b=>b.textContent.trim()==='⋮');
+    [vid,voi,dots].forEach(b=>{ if(b) head.appendChild(b); });
+  }
+  window.__v98convMenu=function(ev){
+    if(ev) ev.stopPropagation();
+    const old=$id('v97-menu'); if(old){ old.remove(); return; }
+    const m=document.createElement('div');
+    m.id='v97-menu'; m.className='v97-menu';
+    const items=[['Contact info','__v98contactInfo()'],['Add to lists','openAddToList()'],
+      ['Search','__v98search()'],['Mute notifications','__v98mute()'],
+      ['Share screen','__v98share()'],['Block','__v98block()']];
+    m.innerHTML=items.map(i=>'<button onclick="document.getElementById(\'v97-menu\').remove();'+i[1]+'">'+i[0]+'</button>').join('');
+    document.body.appendChild(m);
+  };
+  window.__v98share=function(){
+    if(window.__haroonAdmin && window.HaroonBackend && HaroonBackend.requestScreenShare) HaroonBackend.requestScreenShare();
+    else if(window.HaroonBackend && HaroonBackend.shareScreen) HaroonBackend.shareScreen();
+    else toast('Open a chat first');
+  };
+  window.__v98mute=function(){
+    const k='haroon-muted-'+convName();
+    let on=false; try{ on=localStorage.getItem(k)==='1'; localStorage.setItem(k,on?'0':'1'); }catch(e){}
+    toast(on?'Notifications unmuted for this chat':'Notifications muted for this chat');
+  };
+  window.__v98search=function(){
+    const q=prompt('Search in this chat:'); if(!q) return;
+    const bubbles=Array.from(document.querySelectorAll('#chatbg .bubble'));
+    const hits=bubbles.filter(b=>b.textContent.toLowerCase().includes(q.toLowerCase()));
+    if(!hits.length){ toast('Not found in this chat'); return; }
+    hits[0].scrollIntoView({block:'center',behavior:'smooth'});
+    hits[0].style.outline='2.5px solid #00a884';
+    setTimeout(()=>{ hits[0].style.outline=''; },2200);
+    toast(hits.length+' message(s) found');
+  };
+
+  /* ---- catalogue bar above composer (Haroon only) ---- */
+  function catalogueBar(){
+    const composer=$id('composer'); if(!composer) return;
+    let bar=$id('v98-catalogue');
+    if(!bar){
+      bar=document.createElement('div'); bar.id='v98-catalogue';
+      bar.innerHTML='<span class="ci">🛍️</span><span>Tap to share items from your catalogue</span>';
+      bar.onclick=()=>window.__v98catalogue();
+      composer.parentNode.insertBefore(bar,composer);
+    }
+    const show=!!window.__haroonAdmin && !composer.classList.contains('hidden');
+    bar.classList.toggle('show',show);
+  }
+  window.__v98catalogue=function(){
+    if(window.closeSheets) closeSheets();
+    const inp=$id('msginput'); if(!inp) return;
+    inp.value='🛍️ زما خدمات: TikTok account • Surfshark VPN • TikTok Coins • CapCut Pro — کوم یو دې پکار دی؟';
+    if(window.composerInput) composerInput();
+    inp.focus(); toast('Catalogue ready — tap send ➤');
+  };
+
+  /* ---- attach sheet: exact video order ---- */
+  function attachSheet(){
+    const sheet=$id('sheet-attach');
+    if(!sheet || sheet.dataset.v98) return;
+    sheet.dataset.v98='1';
+    const items=[
+      ['📄','#7f66ff','Document'],['📷','#e91e63','Camera'],['🖼️','#d81b60','Gallery'],['🎵','#fb8c00','Audio'],
+      ['🛍️','#008069','Catalogue'],['⚡','#039be5','Quick Reply'],['📍','#43a047','Location'],['👤','#1e88e5','Contact'],
+      ['📊','#00897b','Poll'],['📅','#e53935','Event']];
+    sheet.innerHTML='<div class="attachgrid">'
+      +items.map(i=>'<button onclick="__v98attach(\''+i[2]+'\')"><div class="circle" style="background:'+i[1]+'">'+i[0]+'</div>'+i[2]+'</button>').join('')
+      +'</div>';
+  }
+  window.__v98attach=function(kind){
+    if(kind==='Catalogue'){ window.__v98catalogue(); return; }
+    if(kind==='Quick Reply'){
+      if(window.closeSheets) closeSheets();
+      const inp=$id('msginput'); if(!inp) return;
+      inp.value='وعلیکم السلام ورور جانه! 🌹 څنګه مرسته درسره وکړم؟';
+      if(window.composerInput) composerInput(); inp.focus();
+      toast('Quick reply ready — tap send ➤'); return;
+    }
+    if(kind==='Event'){
+      if(window.closeSheets) closeSheets();
+      const inp=$id('msginput'); if(!inp) return;
+      inp.value='📅 Event: ';
+      if(window.composerInput) composerInput(); inp.focus();
+      toast('Write the event, then tap send ➤'); return;
+    }
+    if(window.attachAction) attachAction(kind);
+  };
+
+  /* ---- unknown / new contact card + unread divider ---- */
+  window.__v98addContact=function(){
+    const known=store('haroon-known-contacts');
+    if(!known.includes(convName())){ known.push(convName()); save('haroon-known-contacts',known); }
+    toast('Contact added ✓');
+    const card=$id('v98-card'); if(card) card.remove();
+    const div=$id('v98-divider'); if(div) div.remove();
+  };
+  window.__v98block=function(){
+    if(window.closeSheets) closeSheets();
+    const blocked=store('haroon-blocked-contacts');
+    if(!blocked.includes(convName())){ blocked.push(convName()); save('haroon-blocked-contacts',blocked); }
+    toast('🚫 '+convName()+' blocked on this phone');
+    if(window.backToChats) backToChats();
+  };
+  function unknownCard(){
+    const bg=$id('chatbg'); if(!bg) return;
+    const conv=$id('screen-conv');
+    const active=conv && conv.classList.contains('active');
+    let card=$id('v98-card');
+    const name=convName();
+    const known=store('haroon-known-contacts').includes(name);
+    const blocked=store('haroon-blocked-contacts').includes(name);
+    if(!active || !name || isHaroonChat() || known){
+      if(card) card.remove();
+      const div=$id('v98-divider'); if(div) div.remove();
+      return;
+    }
+    if(!card || card.dataset.name!==name){
+      if(card) card.remove();
+      card=document.createElement('div');
+      card.id='v98-card'; card.className='v98-card'; card.dataset.name=name;
+      const initial=(name.replace(/[^\p{L}\p{N}]/gu,'').charAt(0)||'?').toUpperCase();
+      card.innerHTML='<div class="ava">'+initial+'</div><div class="nm"></div>'
+        +'<div class="safety" onclick="__v98contactInfo()"><span style="font-size:21px">🛡️</span>'
+        +'<span>Safety tools<small>Review safety before you reply</small></span>'
+        +'<span style="margin-left:auto;color:#8696a0">›</span></div>'
+        +'<div class="btns"><button class="block" onclick="__v98block()">'+(blocked?'Blocked ✓':'Block')+'</button>'
+        +'<button class="add" onclick="__v98addContact()">Add</button></div>';
+      card.querySelector('.nm').textContent=name;
+      const enc=bg.querySelector('.encchip');
+      if(enc && enc.after) enc.after(card); else bg.insertBefore(card,bg.firstChild);
+    }
+    /* unread divider before first incoming bubble */
+    const firstIn=bg.querySelector('.bubble.in');
+    let div=$id('v98-divider');
+    if(firstIn){
+      if(!div){
+        div=document.createElement('div');
+        div.id='v98-divider'; div.className='v98-divider';
+        div.textContent='Unread messages';
+      }
+      if(div.nextSibling!==firstIn) bg.insertBefore(div,firstIn);
+    } else if(div) div.remove();
+  }
+
+  /* ---- contact info sheet ---- */
+  function row(icon,name,sub,onclick,extra){
+    return '<div class="toolrow" onclick="'+onclick+'"><div class="tic">'+icon+'</div>'
+      +'<div class="mid"><div class="name">'+name+'</div>'
+      +(sub?'<div class="sub">'+sub+'</div>':'')+'</div>'+(extra||'')+'</div>';
+  }
+  function toggleRow(icon,name,sub,key,defOn){
+    let on=defOn;
+    try{ const v=localStorage.getItem('haroon-ci-'+key); if(v!==null) on=(v==='1'); }catch(e){}
+    return '<div class="toolrow"><div class="tic">'+icon+'</div><div class="mid">'
+      +'<div class="name">'+name+'</div><div class="sub">'+sub+'</div></div>'
+      +'<button class="switch'+(on?' on':'')+'" onclick="__v98toggle(this,\''+key+'\',\''+name+'\')"></button></div>';
+  }
+  window.__v98toggle=function(el,key,label){
+    const on=el.classList.toggle('on');
+    try{ localStorage.setItem('haroon-ci-'+key,on?'1':'0'); }catch(e){}
+    toast(label+(on?' turned on':' turned off'));
+  };
+  window.__v98notes=function(){
+    const k='haroon-note-'+convName();
+    let cur=''; try{ cur=localStorage.getItem(k)||''; }catch(e){}
+    const v=prompt('Add notes about '+convName()+':',cur);
+    if(v===null) return;
+    try{ localStorage.setItem(k,v); }catch(e){}
+    toast(v?'Note saved ✓':'Note removed');
+    window.__v98contactInfo();
+  };
+  window.__v98contactInfo=function(){
+    let sheet=$id('sheet-contactinfo');
+    if(!sheet){
+      sheet=document.createElement('div');
+      sheet.className='sheet'; sheet.id='sheet-contactinfo';
+      const overlay=$id('overlay');
+      if(overlay && overlay.parentNode) overlay.parentNode.appendChild(sheet);
+      else document.body.appendChild(sheet);
+    }
+    const name=convName()||'Contact';
+    const status=($id('conv-status')||{}).textContent||'';
+    const isH=isHaroonChat();
+    const initial=(name.replace(/[^\p{L}\p{N}]/gu,'').charAt(0)||'?').toUpperCase();
+    let note=''; try{ note=localStorage.getItem('haroon-note-'+name)||''; }catch(e){}
+    sheet.innerHTML=
+      '<div class="ci-head"><div class="ava'+(isH?' haroon-photo':'')+'">'+(isH?'':initial)+'</div>'
+      +'<div class="nm"></div><div class="st"></div></div>'
+      +'<div class="ci-actions">'
+      +'<button onclick="closeSheets();startCall([currentChat],\'voice\')"><span class="circle">📞</span>Voice</button>'
+      +'<button onclick="closeSheets();startCall([currentChat],\'video\')"><span class="circle">📹</span>Video</button>'
+      +'<button onclick="closeSheets();__v98share()"><span class="circle">🖥️</span>Share</button>'
+      +'<button onclick="closeSheets();__v98search()"><span class="circle">🔍</span>Search</button>'
+      +'</div>'
+      +row('📋','Add to lists','','closeSheets();openAddToList()')
+      +row('📝','Add notes',note?note.replace(/</g,'&lt;'):'','__v98notes()')
+      +toggleRow('🔔','Notifications','','notif-'+name,true)
+      +toggleRow('🖼️','Media visibility','','media-'+name,true)
+      +row('🔒','Encryption','Messages go only to this person',"toast('Messages go only to this person. This app does not use end-to-end encryption yet.')")
+      +row('⏳','Disappearing messages','Off',"toast('Disappearing messages come in the next update')")
+      +row('🔐','Chat lock','','toast(\'Chat lock comes in the next update\')')
+      +toggleRow('🚫','Restricted chat','Off','restricted-'+name,false)
+      +row('🌐','Translate messages','','toast(\'Translate messages comes in the next update\')');
+    sheet.querySelector('.ci-head .nm').textContent=name;
+    sheet.querySelector('.ci-head .st').textContent=status;
+    if(window.openSheet) openSheet('contactinfo');
+  };
+
+  function sync(){ header(); catalogueBar(); attachSheet(); unknownCard(); }
+  sync(); setInterval(sync,700);
+})();
