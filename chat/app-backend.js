@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=95';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=96';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -2476,4 +2476,102 @@ window.__shareScreenInCall = () => shareScreenInCall();
   },{passive:false,capture:true});
   document.addEventListener('touchcancel',()=>{ sx=null; horiz=false; clearDrag(); },
     {passive:true,capture:true});
+})();
+
+
+/* v96 (owner correction Dec 26): REMOVE the WhatsApp icon/mark —
+   only the word Chat / plain chat bubble. Professional Settings
+   exactly like WhatsApp Business, point by point, one by one,
+   inside Settings. My page/admin stays Haroon-only in Settings. */
+(function v96settings(){
+  function plainChat(){
+    document.querySelectorAll('.fab[title="New chat"]').forEach(el=>{
+      el.dataset.waIcon='1'; /* stop v94 re-adding the mark */
+      if(el.querySelector('svg')) el.innerHTML='💬';
+    });
+    const tab=document.querySelector('#bottomnav button[data-tab="chats"] .ic');
+    if(tab){ tab.dataset.waIcon='1'; if(tab.querySelector('svg')) tab.innerHTML='💬'; }
+    const pc=document.getElementById('page-chat');
+    if(pc){ pc.dataset.waIcon='1'; if(pc.textContent.trim()!=='Chat') pc.textContent='Chat'; }
+  }
+  plainChat(); setInterval(plainChat,600);
+
+  window.__v96toggle=function(el,key,label){
+    const on=el.classList.toggle('on');
+    try{ localStorage.setItem('haroon-set-'+key,on?'1':'0'); }catch(e){}
+    toast(label+(on?' turned on':' turned off'));
+  };
+  window.__v96notif=async function(){
+    if(!('Notification' in window)){ toast('دا موبایل نوټیفیکیشن نه ملاتړ کوي'); return; }
+    if(Notification.permission==='granted'){ toast('✅ نوټیفیکیشن چالان دی'); return; }
+    try{
+      const p=await Notification.requestPermission();
+      toast(p==='granted'?'✅ نوټیفیکیشن چالان شو':'نوټیفیکیشن بند دی — د موبایل په Settings کې یې چالان کړه');
+    }catch(e){ toast('نوټیفیکیشن چالان نه شو'); }
+  };
+  window.__v96storage=function(){
+    if(navigator.storage && navigator.storage.estimate){
+      navigator.storage.estimate().then(r=>{
+        const mb=((r.usage||0)/1048576).toFixed(1);
+        toast('Storage used by this app: '+mb+' MB');
+      }).catch(()=>toast('Storage: —'));
+    } else toast('Storage: —');
+  };
+  function toggleRow(icon,name,sub,key,defOn){
+    let on=defOn;
+    try{ const v=localStorage.getItem('haroon-set-'+key); if(v!==null) on=(v==='1'); }catch(e){}
+    return '<div class="toolrow"><div class="tic">'+icon+'</div><div class="mid">'+
+      '<div class="name">'+name+'</div><div class="sub">'+sub+'</div></div>'+
+      '<button class="switch'+(on?' on':'')+'" onclick="__v96toggle(this,\''+key+'\',\''+name+'\')"></button></div>';
+  }
+  function row(icon,name,sub,onclick){
+    return '<div class="toolrow" onclick="'+onclick+'"><div class="tic">'+icon+'</div>'+
+      '<div class="mid"><div class="name">'+name+'</div><div class="sub">'+sub+'</div></div>›</div>';
+  }
+  function section(t){ return '<div class="section">'+t+'</div>'; }
+
+  function build(){
+    const screen=document.getElementById('screen-settings');
+    if(!screen || screen.dataset.v96) return;
+    screen.dataset.v96='1';
+    const head=screen.querySelector('.detailhead');
+    if(head) head.innerHTML='<button class="iconbtn" onclick="backFromSettings()">←</button>Settings — تنظیمات';
+    const profile=screen.querySelector('.row');
+    const keep=[head,profile].filter(Boolean);
+    Array.from(screen.children).forEach(c=>{ if(!keep.includes(c)) c.remove(); });
+    const box=document.createElement('div'); box.id='v96-settings';
+    box.innerHTML=
+      section('🏪 Business tools — د کاروبار وسایل')
+      +row('🏪','Business profile','Name, description, hours and location',"toolDetail('profile')")
+      +row('🛍️','Catalog','Your services and products',"toolDetail('catalog')")
+      +row('🏷️','Labels','Organize chats with labels',"toolDetail('labels')")
+      +row('📋','Lists','Add people to a list','openLists()')
+      +row('⚡','Quick replies','Ready messages in one tap',"toolDetail('quick')")
+      +toggleRow('👋','Greeting message','Sent automatically to new customers','greeting',true)
+      +toggleRow('🌙','Away message','Automatic reply when you are busy','away',false)
+      +row('🧾','Orders','See customer orders',"toolDetail('orders')")
+      +row('📊','Statistics','Messages and viewers',"toolDetail('stats')")
+      +row('📣','Ads','Promote your service to more people',"toolDetail('ads')")
+      +section('👤 Account — حساب')
+      +row('🔒','Privacy','Who can see your photo, status and last seen',"toast('Privacy: only people you chat with see your messages')")
+      +row('🛡️','Security','Your chats go only to the person you chat with',"toast('Security: messages go only to the person you are chatting with')")
+      +row('🚫','Blocked','Blocked contacts',"toast('Blocked contacts will show here')")
+      +row('💻','Linked devices','Your other phones and computer',"openDevices('settings')")
+      +row('🔗','Connect accounts','TikTok, Facebook, Instagram and more',"openConnect('settings')")
+      +row('📱','Sign up / Log in','Enter your phone number to join','openSignup()')
+      +section('💬 Chats — چټونه')
+      +row('🔔','Notifications','Message and call sounds','__v96notif()')
+      +toggleRow('🔊','Message sound','Ding when a message arrives','msgsound',true)
+      +toggleRow('📳','Vibration','Vibrate on message and call','vibrate',true)
+      +row('🎨','Colors / Wallpaper','Choose your own color — only on your phone','openColors()')
+      +row('📞','Calls','Voice, video and screen share',"tab('calls')")
+      +row('🗄️','Storage and data','Space used by this app','__v96storage()')
+      +row('🌐','App language','پښتو / English',"toast('App language: پښتو / English')")
+      +section('❓ Help — مرسته')
+      +row('❓','Help','Questions and support',"toast('Help: message Haroon in chat or WhatsApp 0747899713')")
+      +row('📤','Tell a friend','Share this app','shareApp()')
+      +row('⬇️','Install app','Download / install on your phone',"openSheet('install')");
+    screen.appendChild(box);
+  }
+  build(); setInterval(build,800);
 })();
