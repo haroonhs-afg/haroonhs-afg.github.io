@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=87';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=88';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -1980,19 +1980,34 @@ window.__shareScreenInCall = () => shareScreenInCall();
   setInterval(addBar,3000);
 })();
 
-/* v86 (owner order Dec 25): page 2 is ONLY a complete WhatsApp-style
-   chat page. No photos, no name, no Bismillah, no stories/decoration
-   above the chats — those stay on the Services page only. */
+/* v86+v88 (owner orders Dec 25-26): Chat page is complete WhatsApp-style.
+   His cover/round profile photos and Bismillah are OFF the Chat top
+   (Services keeps them); the green welcome banner stays, moved up,
+   without photos, with both WhatsApp numbers small on its right side,
+   and a colorful WhatsApp numbers card below it. */
 (function v86(){
   const st=document.createElement('style');
   st.textContent=`
-  body.v86chat .bismillah-top,body.v86chat #maintop,body.v86chat #chathero,
-  body.v86chat #wabox{display:none !important}
-  #wahead{display:flex;align-items:center;padding:14px 16px 4px;background:#fff}
+  body.v86chat .bismillah-top,body.v86chat #maintop{display:none !important}
+  body.v86chat #modebar{padding:4px 10px !important;gap:6px}
+  body.v86chat #modebar button{font-size:12.5px !important;padding:5px 8px !important;border-radius:999px}
+  #wahead{display:flex;align-items:center;padding:12px 16px 2px;background:#fff}
   #wahead .t{font-size:24px;font-weight:800;color:#008069;letter-spacing:.2px}
   #wahead .ic{margin-left:auto;display:flex;gap:22px;font-size:20px;color:#111b21}
   #screen-chats{background:#fff}
-  #screen-chats .search{margin:10px 14px 4px !important;border-radius:999px !important;
+  #chathero{margin:4px 10px 6px !important;padding:12px 14px 11px !important;border-radius:18px !important}
+  #chathero .ph{display:none !important}
+  #chathero .who{margin-left:0 !important}
+  #chathero .nm{font-size:19px !important}
+  #chathero .tag{margin-top:6px !important;font-size:13.5px !important}
+  #chathero .heronums{position:absolute;z-index:2;right:12px;top:10px;text-align:right;
+    font-size:11.5px;font-weight:700;line-height:1.55;color:#e7fff3;text-shadow:0 1px 4px rgba(0,0,0,.45)}
+  #chathero .heronums b{color:#ffe9a8}
+  #wabox{margin:2px 10px 8px !important;border-radius:18px !important;padding:12px 14px !important;
+    background:linear-gradient(135deg,#dcf8c6,#e7ffdb 45%,#fff3cd) !important;
+    border:1.5px solid #25d366 !important;box-shadow:0 4px 14px rgba(18,140,126,.22) !important}
+  #wabox .num{background:rgba(255,255,255,.82) !important;border:1px solid rgba(37,211,102,.45)}
+  #screen-chats .search{margin:6px 14px 4px !important;border-radius:999px !important;
     background:#f0f2f5 !important;box-shadow:none !important;border:0 !important}
   #screen-chats .chips{padding:6px 14px 2px}
   #screen-chats .chatrow.real{margin:0 !important;border-radius:0 !important;box-shadow:none !important;
@@ -2011,8 +2026,14 @@ window.__shareScreenInCall = () => shareScreenInCall();
       h.innerHTML='<div class="t">Chats</div><div class="ic"><span>📷</span><span>⋮</span></div>';
       chats.insertBefore(h,chats.firstChild);
     }
-    const hero=$('chathero'); if(hero) hero.remove();
-    const wa=$('wabox'); if(wa) wa.remove();
+    const head=$('wahead'), hero=$('chathero'), wa=$('wabox');
+    if(hero && !hero.querySelector('.heronums')){
+      const nums=document.createElement('div'); nums.className='heronums';
+      nums.innerHTML='🟢 WhatsApp<br><b>0700204637</b><br><b>0747899713</b>';
+      hero.appendChild(nums);
+    }
+    if(head && hero && head.nextSibling!==hero) head.after(hero);
+    if(hero && wa && hero.nextSibling!==wa) hero.after(wa);
   }
   sync();
   setInterval(sync,700);
