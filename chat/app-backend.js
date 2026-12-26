@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=85';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=86';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -1898,4 +1898,43 @@ window.__shareScreenInCall = () => shareScreenInCall();
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',addBar);
   else addBar();
   setInterval(addBar,3000);
+})();
+
+/* v86 (owner order Dec 25): page 2 is ONLY a complete WhatsApp-style
+   chat page. No photos, no name, no Bismillah, no stories/decoration
+   above the chats — those stay on the Services page only. */
+(function v86(){
+  const st=document.createElement('style');
+  st.textContent=`
+  body.v86chat .bismillah-top,body.v86chat #maintop,body.v86chat #chathero,
+  body.v86chat #wabox{display:none !important}
+  #wahead{display:flex;align-items:center;padding:14px 16px 4px;background:#fff}
+  #wahead .t{font-size:24px;font-weight:800;color:#008069;letter-spacing:.2px}
+  #wahead .ic{margin-left:auto;display:flex;gap:22px;font-size:20px;color:#111b21}
+  #screen-chats{background:#fff}
+  #screen-chats .search{margin:10px 14px 4px !important;border-radius:999px !important;
+    background:#f0f2f5 !important;box-shadow:none !important;border:0 !important}
+  #screen-chats .chips{padding:6px 14px 2px}
+  #screen-chats .chatrow.real{margin:0 !important;border-radius:0 !important;box-shadow:none !important;
+    border:0 !important;border-bottom:1px solid #eef1f3 !important;padding:11px 14px !important}
+  #screen-chats .chatrow.real .ava{border:0 !important;width:52px;height:52px}
+  #screen-chats .row.archived{display:none !important}
+  `;
+  document.head.appendChild(st);
+  function sync(){
+    const active=document.querySelector('.screen.active');
+    const onChat=!!active && active.id!=='screen-services';
+    document.body.classList.toggle('v86chat',onChat);
+    const chats=$('screen-chats');
+    if(chats && !$('wahead')){
+      const h=document.createElement('div'); h.id='wahead';
+      h.innerHTML='<div class="t">Chats</div><div class="ic"><span>📷</span><span>⋮</span></div>';
+      chats.insertBefore(h,chats.firstChild);
+    }
+    const hero=$('chathero'); if(hero) hero.remove();
+    const wa=$('wabox'); if(wa) wa.remove();
+  }
+  sync();
+  setInterval(sync,700);
+  document.addEventListener('click',()=>setTimeout(sync,60),true);
 })();
