@@ -575,12 +575,27 @@ function listenChats() {
       row.className = 'row chatrow real';
       row.setAttribute('data-name', name);
       row.setAttribute('data-kind', unread ? 'unread' : '');
+      const updMs = tsMillis(c.updatedAt);
+      let timeTxt = '';
+      if (updMs) {
+        const dt = new Date(updMs), now = new Date();
+        const sameDay = dt.toDateString() === now.toDateString();
+        const yest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1).toDateString() === dt.toDateString();
+        timeTxt = sameDay ? dt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : yest ? 'Yesterday' : dt.toLocaleDateString([], { day: '2-digit', month: '2-digit', year: '2-digit' });
+      }
+      let tick = '';
+      if (c.lastSenderUid === me.uid && c.lastMessage) {
+        const rc = (c.receipts && c.receipts[otherUid]) || {};
+        tick = '<span class="v97ticks' + (rc.readAt && rc.readAt >= updMs - 1000 ? ' blue' : (rc.deliveredAt ? '' : ' one')) + '"></span>';
+      }
       row.innerHTML = '<div class="ava' + (otherUid === HAROON_UID ? ' haroon-photo' : '') + '"'
         + (otherUid === HAROON_UID ? '' : ' style="background:#128c7e"') + '>'
         + (otherUid === HAROON_UID ? '' : esc((name || '?').charAt(0).toUpperCase())) + '</div>'
         + '<div class="mid"><div class="name">' + esc(name) + '</div>'
-        + '<div class="sub">' + esc(c.lastMessage || 'Say hello 🌹') + '</div></div>'
-        + '<div class="meta">' + (unread ? '<span class="badge">' + unread + '</span>' : '') + '</div>';
+        + '<div class="sub">' + tick + esc(c.lastMessage || 'Say hello 🌹') + '</div></div>'
+        + '<div class="meta"><span class="v97time' + (unread ? ' unread' : '') + '">' + timeTxt + '</span>'
+        + (unread ? '<br><span class="badge">' + unread + '</span>' : '') + '</div>';
       row.onclick = () => openRealChat(otherUid, '', d.id, name);
       screen.appendChild(row);
     });
@@ -769,6 +784,7 @@ async function sendRealMessage(text, photoURL) {
   const unread = (snap.exists() && snap.data().unread) || {};
   await fb.setDoc(cref, {
     lastMessage: photoURL ? '📷 Photo' : text,
+    lastSenderUid: me.uid,
     updatedAt: fb.serverTimestamp(),
     unread: { ...unread, [currentOtherUid]: (unread[currentOtherUid] || 0) + 1, [me.uid]: 0 }
   }, { merge: true });
@@ -2574,4 +2590,292 @@ window.__shareScreenInCall = () => shareScreenInCall();
     screen.appendChild(box);
   }
   build(); setInterval(build,800);
+})();
+
+
+/* v97 (owner video part 1, Dec 26): copy WhatsApp Business layout /
+   settings point by point — Chats (camera + menu, chips All/Unread/
+   Favourites/Groups/+, round new-chat button, tabs Chats/Calls/
+   Updates/Tools), Select contact (New group/contact/event, Message
+   yourself first), Tools and Settings in the video's exact order.
+   Preserved: page 1 Services/prices, swipe right to page 2 customers,
+   welcome banner + small numbers, colorful background, ticks, alerts,
+   My page Haroon-only inside Settings/Tools, plain Chat (no WhatsApp
+   mark), no TikTok account price. */
+(function v97waBusiness(){
+  const st=document.createElement('style');
+  st.textContent=`
+  .v97-head{display:flex;align-items:center;gap:4px;padding:14px 16px 8px;background:transparent}
+  .v97-head .t{font-size:24px;font-weight:800;color:#111b21;flex:1;min-width:0}
+  .v97-head .t small{display:block;font-size:13px;font-weight:400;color:#667781;margin-top:1px}
+  .v97-head .hb{background:none;border:0;font-size:21px;color:#111b21;cursor:pointer;padding:6px 8px;border-radius:50%;line-height:1}
+  .v97-head .hb:active{background:rgba(0,0,0,.07)}
+  #screen-tools,#screen-settings,#screen-contacts{background:#fff}
+  #screen-tools.active,#screen-settings.active{display:flex;flex-direction:column}
+  #screen-tools .v97-head{order:0}
+  #screen-tools .v95-mypage-row{order:1}
+  #screen-tools #notif-btn{order:2}
+  #v97-tools{order:3}
+  #screen-settings .v97-head{order:0}
+  #v97-setsearch{order:1}
+  #screen-settings .v97-profile{order:2}
+  #v97-reserve{order:3}
+  #screen-settings .v95-mypage-row{order:4}
+  #v97-settings{order:5}
+  .v97-sec{padding:18px 16px 4px;font-size:14px;font-weight:700;color:#008069}
+  .v97-howto{display:flex;gap:10px;overflow-x:auto;padding:8px 16px 4px;scrollbar-width:none}
+  .v97-howto::-webkit-scrollbar{display:none}
+  .v97-card{flex:0 0 150px;border:1px solid #e9edef;border-radius:16px;padding:14px 12px;background:#fff;cursor:pointer}
+  .v97-card .ci{width:44px;height:44px;border-radius:50%;background:#d9fdd3;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:9px}
+  .v97-card .ct{font-size:14.5px;font-weight:600;color:#111b21;line-height:1.35}
+  .v97-card .cs{font-size:12.5px;color:#008069;font-weight:700;margin-top:7px}
+  .v97-new{background:#25d366;color:#fff;font-size:11px;font-weight:800;border-radius:999px;padding:2px 8px;margin-left:8px;vertical-align:2px}
+  .v97-menu{position:fixed;right:10px;top:54px;z-index:80;background:#fff;border-radius:14px;
+    box-shadow:0 8px 28px rgba(11,20,26,.28);padding:6px 0;min-width:210px}
+  .v97-menu button{display:block;width:100%;text-align:left;background:none;border:0;
+    padding:12px 18px;font-size:15.5px;color:#111b21;cursor:pointer}
+  .v97-menu button:active{background:#f0f2f5}
+  #bottomnav button{position:relative}
+  #bottomnav .v97dot{position:absolute;top:5px;right:calc(50% - 22px);width:9px;height:9px;
+    border-radius:50%;background:#25d366;border:1.5px solid #fff}
+  #screen-chats .fab{border-radius:50% !important;bottom:22px;right:18px}
+  #screen-chats .chatrow.real .meta .v97time{font-size:12px;color:#667781}
+  #screen-chats .chatrow.real .meta .v97time.unread{color:#00a884;font-weight:700}
+  .v97ticks{color:#8696a0;font-size:13px;margin-right:3px}
+  .v97ticks::before{content:"✓✓"}
+  .v97ticks.one::before{content:"✓"}
+  .v97ticks.blue{color:#53bdeb}
+  .v97-reserve{display:flex;align-items:center;gap:10px;margin:2px 16px 8px;padding:9px 14px;
+    border:1.5px solid #d9fdd3;border-radius:999px;background:#f6fff4;cursor:pointer;
+    font-size:14.5px;font-weight:600;color:#075e54;width:fit-content}
+  .v97-profile .qrsw{margin-left:auto;display:flex;gap:16px;font-size:20px;color:#008069}
+  #screen-contacts .v97-toprow .tic,#v97-tools .toolrow .tic,#v97-settings .toolrow .tic{
+    background:#d9fdd3;color:#075e54}
+  #screen-contacts .search.v97-hidden{display:none}
+  `;
+  document.head.appendChild(st);
+
+  function row(icon,name,sub,onclick,extra){
+    return '<div class="toolrow" onclick="'+onclick+'"><div class="tic">'+icon+'</div>'
+      +'<div class="mid"><div class="name">'+name+(extra||'')+'</div>'
+      +(sub?'<div class="sub">'+sub+'</div>':'')+'</div></div>';
+  }
+  function toggleRow(icon,name,sub,key,defOn){
+    let on=defOn;
+    try{ const v=localStorage.getItem('haroon-set-'+key); if(v!==null) on=(v==='1'); }catch(e){}
+    return '<div class="toolrow"><div class="tic">'+icon+'</div><div class="mid">'
+      +'<div class="name">'+name+'</div><div class="sub">'+sub+'</div></div>'
+      +'<button class="switch'+(on?' on':'')+'" onclick="__v96toggle(this,\''+key+'\',\''+name+'\')"></button></div>';
+  }
+  function sec(t){ return '<div class="v97-sec">'+t+'</div>'; }
+
+  /* ---- ⋮ popup menus ---- */
+  const MENUS={
+    chats:[['New group',"openPicker('group')"],['New contact',"shareApp()"],
+           ['Lists',"openLists()"],['Settings',"openSettings()"]],
+    contacts:[['Contact settings',"openSettings()"],['Invite a contact',"shareApp()"],
+              ['Contacts',"openContacts()"],['Refresh',"openContacts()"],
+              ['Help',"toast('Help: message Haroon in chat or WhatsApp 0747899713')"]],
+    tools:[['Advertise',"toolDetail('ads')"],['Short link',"copyAppLink()"],
+           ['Events',"toast('Events come in the next update')"],['Settings',"openSettings()"]]
+  };
+  window.__v97menu=function(kind,ev){
+    if(ev) ev.stopPropagation();
+    const old=document.getElementById('v97-menu');
+    if(old){ old.remove(); return; }
+    const m=document.createElement('div');
+    m.id='v97-menu'; m.className='v97-menu';
+    m.innerHTML=(MENUS[kind]||[]).map(i=>
+      '<button onclick="document.getElementById(\'v97-menu\').remove();'+i[1]+'">'+i[0]+'</button>').join('');
+    document.body.appendChild(m);
+  };
+  document.addEventListener('click',(e)=>{
+    const m=document.getElementById('v97-menu');
+    if(m && !m.contains(e.target)) m.remove();
+  },true);
+
+  /* ---- Chats screen: title, camera + ⋮, chips, FAB ---- */
+  function chatsHead(){
+    const head=document.getElementById('wahead');
+    if(head && !head.dataset.v97){
+      head.dataset.v97='1';
+      head.className='v97-head';
+      head.innerHTML='<div class="t">Chats</div>'
+        +'<button class="hb" title="Camera" aria-label="Camera" onclick="attachAction(\'Camera\')">📷</button>'
+        +'<button class="hb" title="Menu" aria-label="Menu" onclick="__v97menu(\'chats\',event)">⋮</button>';
+    }
+    const chips=document.querySelectorAll('#screen-chats .chip');
+    const labels=['All','Unread','Favourites','Groups','+'];
+    chips.forEach((c,i)=>{ if(labels[i] && c.textContent!==labels[i]) c.textContent=labels[i]; });
+  }
+
+  /* ---- bottom tabs: Chats / Calls / Updates / Tools ---- */
+  function bottomNav(){
+    const nav=document.getElementById('bottomnav'); if(!nav) return;
+    if(!nav.dataset.v97){
+      nav.dataset.v97='1';
+      const order=['chats','calls','updates','tools'];
+      order.forEach(name=>{
+        const b=nav.querySelector('button[data-tab="'+name+'"]');
+        if(b) nav.appendChild(b);
+      });
+      const comm=nav.querySelector('button[data-tab="communities"]');
+      if(comm) comm.style.display='none';
+      const upd=nav.querySelector('button[data-tab="updates"]');
+      if(upd && !upd.querySelector('.v97dot')){
+        const d=document.createElement('span'); d.className='v97dot'; upd.appendChild(d);
+      }
+    }
+    /* green dot on Chats while unread messages wait */
+    const chatsBtn=nav.querySelector('button[data-tab="chats"]');
+    if(chatsBtn){
+      const unread=document.querySelectorAll('#screen-chats .chatrow.real .badge').length;
+      let dot=chatsBtn.querySelector('.v97dot');
+      if(unread && !dot){ dot=document.createElement('span'); dot.className='v97dot'; chatsBtn.appendChild(dot); }
+      if(!unread && dot) dot.remove();
+    }
+  }
+
+  /* ---- Select contact (New chat) ---- */
+  function contactsScreen(){
+    const screen=document.getElementById('screen-contacts');
+    if(!screen) return;
+    if(!screen.dataset.v97){
+      screen.dataset.v97='1';
+      const head=screen.querySelector('.detailhead');
+      if(head){
+        head.className='v97-head';
+        head.innerHTML='<button class="hb" onclick="backToChats()">←</button>'
+          +'<div class="t">Select contact<small id="v97-contact-count">contacts</small></div>'
+          +'<button class="hb" title="Search" aria-label="Search" onclick="__v97contactSearch()">🔍</button>'
+          +'<button class="hb" title="Menu" aria-label="Menu" onclick="__v97menu(\'contacts\',event)">⋮</button>';
+      }
+      const search=screen.querySelector('.search');
+      if(search) search.classList.add('v97-hidden');
+      const top=document.createElement('div');
+      top.id='v97-contacts-top';
+      top.innerHTML=
+        row('👥','New group','',"openPicker('group')")
+        +row('👤','New contact','',"shareApp()")
+        +row('📅','New event','',"toast('Events come in the next update')",'<span class="v97-new">New</span>')
+        +sec('Contacts on Haroon app')
+        +'<div class="toolrow v97-toprow" onclick="toast(\'Message yourself comes in the next update\')">'
+        +'<div class="tic">👤</div><div class="mid"><div class="name">Message yourself</div>'
+        +'<div class="sub">Message yourself</div></div></div>';
+      const body=document.getElementById('contacts-body');
+      if(body) screen.insertBefore(top,body); else screen.appendChild(top);
+    }
+    const count=document.getElementById('v97-contact-count');
+    if(count){
+      const n=document.querySelectorAll('#contacts-body .contactrow.real').length;
+      const txt=n?n+' contacts':'contacts';
+      if(count.textContent!==txt) count.textContent=txt;
+    }
+  }
+  window.__v97contactSearch=function(){
+    const s=document.querySelector('#screen-contacts .search');
+    if(!s) return;
+    s.classList.toggle('v97-hidden');
+    if(!s.classList.contains('v97-hidden')){
+      const inp=s.querySelector('input'); if(inp) inp.focus();
+    }
+  };
+
+  /* ---- Tools: exact video order ---- */
+  function toolsScreen(){
+    const screen=document.getElementById('screen-tools');
+    if(!screen || screen.dataset.v97) return;
+    screen.dataset.v97='1';
+    Array.from(screen.children).forEach(c=>c.remove());
+    const head=document.createElement('div');
+    head.className='v97-head detailhead';
+    head.style.background='transparent'; head.style.color='#111b21';
+    head.innerHTML='<div class="t">Tools</div>'
+      +'<button class="hb" title="Menu" aria-label="Menu" onclick="__v97menu(\'tools\',event)">⋮</button>';
+    screen.appendChild(head);
+    const box=document.createElement('div'); box.id='v97-tools';
+    box.innerHTML=
+      sec('How to')
+      +'<div class="v97-howto">'
+      +'<div class="v97-card" onclick="toolDetail(\'profile\')"><div class="ci">🏪</div><div class="ct">Build trust with your profile</div><div class="cs">How to ›</div></div>'
+      +'<div class="v97-card" onclick="toolDetail(\'catalog\')"><div class="ci">🛍️</div><div class="ct">Show off your products</div><div class="cs">How to ›</div></div>'
+      +'<div class="v97-card" onclick="tab(\'updates\')"><div class="ci">⭕</div><div class="ct">Reach out with status</div><div class="cs">How to ›</div></div>'
+      +'</div>'
+      +sec('Grow your business')
+      +row('🛍️','Catalogue','Show products and services',"toolDetail('catalog')")
+      +row('📣','Advertise','Create ads that lead to WhatsApp',"toolDetail('ads')")
+      +sec('Organise your chats')
+      +row('📋','Lists','Manage people and groups','openLists()')
+      +toggleRow('👋','Greeting message','Welcome new customers automatically','greeting',true)
+      +toggleRow('🌙','Away message',"Reply automatically when you're away",'away',false)
+      +row('⚡','Quick replies','Reuse frequent messages',"toolDetail('quick')")
+      +sec('Manage your account')
+      +row('🏪','Profile','Manage address, hours and websites',"toolDetail('profile')")
+      +row('🔗','Instagram &amp; Facebook','Connect to reach more customers',"openConnect('tools')")
+      +row('❓','Help Centre','Get help, contact us',"toast('Help: message Haroon in chat or WhatsApp 0747899713')");
+    screen.appendChild(box);
+  }
+
+  /* ---- Settings: exact video order ---- */
+  function settingsScreen(){
+    const screen=document.getElementById('screen-settings');
+    if(!screen || screen.dataset.v97) return;
+    screen.dataset.v97='1';
+    const head=screen.querySelector('.detailhead');
+    const profile=screen.querySelector('.row');
+    Array.from(screen.children).forEach(c=>{ if(c!==head && c!==profile) c.remove(); });
+    if(head){
+      head.className='v97-head detailhead';
+      head.style.background='transparent'; head.style.color='#111b21';
+      head.innerHTML='<button class="hb" onclick="backFromSettings()">←</button><div class="t">Settings</div>';
+      screen.appendChild(head);
+    }
+    const search=document.createElement('div');
+    search.className='search'; search.id='v97-setsearch';
+    search.innerHTML='🔍<input placeholder="Search" oninput="__v97setSearch(this.value)">';
+    screen.appendChild(search);
+    if(profile){
+      profile.classList.add('v97-profile');
+      profile.querySelectorAll(':scope > .qrsw').forEach(e=>e.remove());
+      Array.from(profile.childNodes).forEach(n=>{
+        if(n.nodeType===3 && n.textContent.trim()==='›') n.remove();
+      });
+      const qr=document.createElement('span');
+      qr.className='qrsw';
+      qr.innerHTML='<span title="QR code" onclick="event.stopPropagation();shareApp()">▦</span>'
+        +'<span title="Switch account" onclick="event.stopPropagation();openSignup()">⇄</span>';
+      profile.appendChild(qr);
+      screen.appendChild(profile);
+    }
+    const reserve=document.createElement('div');
+    reserve.id='v97-reserve'; reserve.className='v97-reserve';
+    reserve.innerHTML='<span>@</span> Reserve username';
+    reserve.onclick=()=>toast('Reserve username comes in the next update');
+    screen.appendChild(reserve);
+    const box=document.createElement('div'); box.id='v97-settings';
+    box.innerHTML=
+      row('💻','Linked devices','Use Haroon app on other devices',"openDevices('settings')")
+      +row('🔑','Account','Security notifications, change number','openSignup()')
+      +row('🔒','Privacy','Blocked accounts, disappearing messages',"toast('Privacy: only people you chat with see your messages')")
+      +row('📋','Lists','Manage people and groups','openLists()')
+      +row('💬','Chats','Theme, wallpapers, chat history','openColors()')
+      +row('📅','Events','View and manage events',"toast('Events come in the next update')",'<span class="v97-new">New</span>')
+      +row('🔔','Notifications','Message, group &amp; call tones','__v96notif()')
+      +row('🗄️','Storage and data','Network usage, auto-download','__v96storage()')
+      +row('♿','Accessibility','Increase contrast, animation',"toast('Accessibility comes in the next update')")
+      +row('🌐','App language',"English (device's language)",'__v97lang()')
+      +row('❓','Help and feedback','Help Centre, contact us, privacy policy',"toast('Help: message Haroon in chat or WhatsApp 0747899713')")
+      +row('👤','Invite a contact','','shareApp()');
+    screen.appendChild(box);
+  }
+  window.__v97lang=function(){ toast('App language: پښتو / English'); };
+  window.__v97setSearch=function(q){
+    q=String(q||'').trim().toLowerCase();
+    document.querySelectorAll('#v97-settings .toolrow').forEach(r=>{
+      r.style.display=(!q||r.textContent.toLowerCase().includes(q))?'':'none';
+    });
+  };
+
+  function sync(){ chatsHead(); bottomNav(); contactsScreen(); toolsScreen(); settingsScreen(); }
+  sync(); setInterval(sync,800);
 })();
