@@ -595,6 +595,10 @@ body{color:var(--text)}
 .top.coverhead>.bigava{position:absolute!important;left:16px;bottom:88px;z-index:3}
 .top.coverhead>.headname{position:absolute!important;left:14px;bottom:12px;z-index:3}
 
+/* v99: one small beautiful round profile photo above page-1 items */
+.v99-top-photo{width:64px;height:64px;margin:12px auto 2px;border-radius:50%;background-image:var(--haroon-photo-prev,var(--haroon-photo));background-size:cover;background-position:center;background-repeat:no-repeat;border:3px solid #f5c542;box-shadow:0 0 0 3px #fff,0 8px 20px rgba(6,95,82,.35)}
+#screen-services,#screen-services *,#screen-chats,#screen-chats *{touch-action:pan-y !important;-webkit-user-drag:none}
+#screen-services img,#screen-chats img{pointer-events:none}
 /* header right icons smaller (owner Dec 24) */
 .top.coverhead .iconbtn{width:32px!important;height:32px!important;font-size:16px!important;flex:none}
 .top.coverhead{gap:7px!important}
@@ -629,6 +633,7 @@ body{color:var(--text)}
     <!-- PAGE 1: SERVICES (opens first) -->
     <section class="screen active" id="screen-services">
       <div class="svcwrap">
+        <div class="v99-top-photo" role="img" aria-label="Haroon profile photo"></div>
         <div class="svcintro svcintro-shaped"><div class="welcome-big">🌹 ښه راغلاست 🌹</div><div class="welcome-mid">✦ دا زما خدمات دي ✦</div><div class="welcome-small">یو وټاکه او زما سره مستقیم خبرې وکړه</div></div>
         <div class="orbitstage">
           <div class="orbit" id="svc-orbit">
@@ -2110,7 +2115,70 @@ renderAdmins();
 renderDevices();
 function copyNum(n){if(navigator.clipboard)navigator.clipboard.writeText(n);toast('کاپي شو: '+n);}
 </script>
-<script type="module" src="app-backend.js?v=98"></script>
+<script>
+/* v99 (owner Dec 26): swipe RIGHT anywhere on page 1 -> customers page;
+   swipe LEFT on customers page -> page 1. Inline (not in backend module)
+   so it works immediately even if Firebase import is slow. */
+(function v99swipe(){
+  var sx=null,sy=null,dx=0,dy=0,horiz=false,activeId='';
+  function mainEl(){return document.getElementById('main');}
+  function clearDrag(){var m=mainEl();if(m){m.style.transform='';m.style.transition='';}}
+  function excluded(t){
+    return t && t.closest && t.closest('input,textarea,select,.sheet,.overlay,#composer,.composer,#screen-conv,#screen-call,video,.pageswitch,#bottomnav');
+  }
+  function finish(){
+    if(sx===null)return;
+    var fdx=dx,fdy=dy,was=horiz,aid=activeId;
+    sx=null;horiz=false;dx=0;dy=0;
+    clearDrag();
+    if(!was||Math.abs(fdx)<32||Math.abs(fdx)<Math.abs(fdy))return;
+    var target=null;
+    if(aid==='screen-services'&&fdx>0)target='chat';
+    else if(aid!=='screen-services'&&fdx<0)target='services';
+    if(!target)return;
+    if(window.setPage)window.setPage(target);
+    var m=mainEl();
+    if(m&&m.animate)m.animate(
+      [{transform:'translateX('+(target==='chat'?-56:56)+'px)',opacity:.5},
+       {transform:'translateX(0)',opacity:1}],
+      {duration:280,easing:'cubic-bezier(.2,.8,.25,1)'});
+    var swallow=function(ev){ev.preventDefault();ev.stopPropagation();
+      document.removeEventListener('click',swallow,true);};
+    document.addEventListener('click',swallow,true);
+    setTimeout(function(){document.removeEventListener('click',swallow,true);},400);
+  }
+  document.addEventListener('touchstart',function(e){
+    sx=null;dx=0;dy=0;horiz=false;
+    if(e.touches.length!==1||excluded(e.target))return;
+    var active=document.querySelector('.screen.active');
+    if(!active||active.id==='screen-conv'||active.id==='screen-call')return;
+    activeId=active.id;
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+  },{passive:true,capture:true});
+  document.addEventListener('touchmove',function(e){
+    if(sx===null||e.touches.length!==1)return;
+    dx=e.touches[0].clientX-sx;dy=e.touches[0].clientY-sy;
+    if(!horiz&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy))horiz=true;
+    if(horiz){
+      e.preventDefault();e.stopPropagation();
+      var m=mainEl();
+      if(m){m.style.transition='none';
+        m.style.transform='translateX('+Math.max(-110,Math.min(110,dx*0.4))+'px)';}
+    }
+  },{passive:false,capture:true});
+  document.addEventListener('touchend',function(e){
+    if(sx!==null&&e.changedTouches&&e.changedTouches.length){
+      dx=e.changedTouches[0].clientX-sx;dy=e.changedTouches[0].clientY-sy;
+      if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy))horiz=true;
+    }
+    var willTurn=horiz&&Math.abs(dx)>=32;
+    finish();
+    if(willTurn){e.preventDefault();e.stopPropagation();}
+  },{passive:false,capture:true});
+  document.addEventListener('touchcancel',function(){finish();},{passive:true,capture:true});
+})();
+</script>
+<script type="module" src="app-backend.js?v=99"></script>
 <button id="installfab" class="installfab" onclick="installApp()">⬇️ Install app</button>
 <script>
 (function(){
