@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=92';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=93';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -592,6 +592,7 @@ function chatIdFor(a, b) { return [a, b].sort().join('_'); }
 async function openRealChat(otherUid, prefill, existingChatId, displayName) {
   if (!me) { if (window.openSignup) window.openSignup(); toast('Sign in with your number first'); return; }
   currentOtherUid = otherUid;
+  window.__currentOtherName = displayName || '';
   currentChatId = existingChatId || chatIdFor(me.uid, otherUid);
   const isHaroon = otherUid === HAROON_UID;
   if (window.openChat) {
@@ -1218,7 +1219,7 @@ async function startRealCall(type) {
     return;
   }
   if (callState.pc) { toast('Already in a call'); return; }
-  const name = currentOtherUid === HAROON_UID ? '𓆩♡𓆪 هارون 𓆩♡𓆪' : 'Customer';
+  const name = currentOtherUid === HAROON_UID ? '𓆩♡𓆪 هارون 𓆩♡𓆪' : (window.__currentOtherName || 'Customer');
   try {
     callState.local = await getMedia(type);
   } catch (e) { toast('Allow microphone' + (type === 'video' ? ' and camera' : '') + ' to call'); return; }
@@ -2292,4 +2293,30 @@ window.__shareScreenInCall = () => shareScreenInCall();
   document.addEventListener('click',(e)=>{
     if(suppressClick){ e.preventDefault(); e.stopPropagation(); suppressClick=false; }
   },true);
+})();
+
+
+/* v93 (owner order Dec 26): My page is Haroon's separate page — his
+   two WhatsApp numbers sit at the top inside My page, created only
+   for his verified admin sign-in, removed for everyone else.
+   Customer-to-customer: contacts list every registered user, tapping
+   one opens a real 1:1 chat (openRealChat) with full message/voice/
+   photo/call features; call signalling is watched for every chat the
+   signed-in user belongs to, so a customer can ring another customer. */
+(function v93myPage(){
+  function sync(){
+    const admin=!!window.__haroonAdmin;
+    const screen=document.getElementById('screen-admin');
+    let box=document.getElementById('mypage-nums');
+    if(!admin){ if(box) box.remove(); return; }
+    if(!screen || box) return;
+    box=document.createElement('div'); box.id='mypage-nums';
+    box.style.cssText='margin:10px;background:linear-gradient(135deg,#075e54,#128c7e 55%,#25d366);'+
+      'color:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 4px 14px rgba(7,94,84,.35)';
+    box.innerHTML='<div style="font-weight:800;font-size:16px">🟢 زما د WhatsApp نمبرونه — یوازې زما پاڼه</div>'
+      +'<div style="margin-top:8px;font-size:15px;line-height:1.9">'
+      +'WhatsApp Business: <b dir="ltr">0700204637</b><br>WhatsApp: <b dir="ltr">0747899713</b></div>';
+    screen.insertBefore(box,screen.firstChild);
+  }
+  sync(); setInterval(sync,700);
 })();
