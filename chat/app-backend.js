@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=88';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=89';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -1980,21 +1980,29 @@ window.__shareScreenInCall = () => shareScreenInCall();
   setInterval(addBar,3000);
 })();
 
-/* v86+v88 (owner orders Dec 25-26): Chat page is complete WhatsApp-style.
+/* v86+v88+v89 (owner orders Dec 25-26): Chat page is complete WhatsApp-style.
    His cover/round profile photos and Bismillah are OFF the Chat top
    (Services keeps them); the green welcome banner stays, moved up,
-   without photos, with both WhatsApp numbers small on its right side,
-   and a colorful WhatsApp numbers card below it. */
+   without photos, with both WhatsApp numbers small on its right side.
+   v89: the big numbers card below the banner is removed (numbers are
+   already in the banner) and the white chats area gets a beautiful
+   multi-color background, rows readable on translucent white cards. */
 (function v86(){
   const st=document.createElement('style');
   st.textContent=`
   body.v86chat .bismillah-top,body.v86chat #maintop{display:none !important}
   body.v86chat #modebar{padding:4px 10px !important;gap:6px}
   body.v86chat #modebar button{font-size:12.5px !important;padding:5px 8px !important;border-radius:999px}
-  #wahead{display:flex;align-items:center;padding:12px 16px 2px;background:#fff}
+  #wahead{display:flex;align-items:center;padding:12px 16px 2px;background:transparent}
   #wahead .t{font-size:24px;font-weight:800;color:#008069;letter-spacing:.2px}
   #wahead .ic{margin-left:auto;display:flex;gap:22px;font-size:20px;color:#111b21}
-  #screen-chats{background:#fff}
+  #screen-chats{min-height:100%;
+    background:
+      radial-gradient(circle at 12% 8%,rgba(37,211,102,.35),transparent 34%),
+      radial-gradient(circle at 88% 22%,rgba(0,168,255,.30),transparent 36%),
+      radial-gradient(circle at 8% 58%,rgba(255,105,180,.28),transparent 38%),
+      radial-gradient(circle at 92% 78%,rgba(255,193,7,.34),transparent 38%),
+      linear-gradient(160deg,#d9fdd3 0%,#c8f4ff 30%,#ffe3f1 55%,#fff3cd 78%,#e3d7ff 100%)}
   #chathero{margin:4px 10px 6px !important;padding:12px 14px 11px !important;border-radius:18px !important}
   #chathero .ph{display:none !important}
   #chathero .who{margin-left:0 !important}
@@ -2003,15 +2011,15 @@ window.__shareScreenInCall = () => shareScreenInCall();
   #chathero .heronums{position:absolute;z-index:2;right:12px;top:10px;text-align:right;
     font-size:11.5px;font-weight:700;line-height:1.55;color:#e7fff3;text-shadow:0 1px 4px rgba(0,0,0,.45)}
   #chathero .heronums b{color:#ffe9a8}
-  #wabox{margin:2px 10px 8px !important;border-radius:18px !important;padding:12px 14px !important;
-    background:linear-gradient(135deg,#dcf8c6,#e7ffdb 45%,#fff3cd) !important;
-    border:1.5px solid #25d366 !important;box-shadow:0 4px 14px rgba(18,140,126,.22) !important}
-  #wabox .num{background:rgba(255,255,255,.82) !important;border:1px solid rgba(37,211,102,.45)}
+  #wabox{display:none !important}
   #screen-chats .search{margin:6px 14px 4px !important;border-radius:999px !important;
-    background:#f0f2f5 !important;box-shadow:none !important;border:0 !important}
+    background:rgba(255,255,255,.92) !important;box-shadow:0 2px 8px rgba(7,94,84,.14) !important;border:0 !important}
   #screen-chats .chips{padding:6px 14px 2px}
-  #screen-chats .chatrow.real{margin:0 !important;border-radius:0 !important;box-shadow:none !important;
-    border:0 !important;border-bottom:1px solid #eef1f3 !important;padding:11px 14px !important}
+  #screen-chats .chip{background:rgba(255,255,255,.78) !important;box-shadow:0 1px 5px rgba(7,94,84,.12)}
+  #screen-chats .chip.on{background:#008069 !important;color:#fff !important}
+  #screen-chats .chatrow.real{margin:6px 10px !important;border-radius:16px !important;
+    background:rgba(255,255,255,.90) !important;box-shadow:0 2px 9px rgba(7,94,84,.14) !important;
+    border:0 !important;padding:11px 14px !important}
   #screen-chats .chatrow.real .ava{border:0 !important;width:52px;height:52px}
   #screen-chats .row.archived{display:none !important}
   `;
