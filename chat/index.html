@@ -1365,22 +1365,7 @@ function chatWithHaroon(service){
   var main=document.getElementById('main');main.scrollTop=main.scrollHeight;
   toast('Your message is ready — tap send ➤');
 }
-var swipeX=null,swipeY=null;
-document.addEventListener('touchstart',function(e){
-  if(e.touches.length!==1){swipeX=null;return;}
-  if(e.target.closest&&e.target.closest('input,textarea,select,button,a,summary,.chips,.statusrow,.sheet,.bottomnav,.pageswitch,.composer,.row,.toolrow')){swipeX=null;return;}
-  swipeX=e.touches[0].clientX;swipeY=e.touches[0].clientY;
-},{passive:true});
-document.addEventListener('touchend',function(e){
-  if(swipeX===null)return;
-  var dx=e.changedTouches[0].clientX-swipeX, dy=e.changedTouches[0].clientY-swipeY;
-  swipeX=null;
-  if(Math.abs(dx)<70||Math.abs(dy)>45)return;
-  var active=document.querySelector('.screen.active');
-  var aid=active?active.id:'';
-  if(dx<0&&page==='services')setPage('chat');
-  else if(dx>0&&page==='chat'&&aid!=='screen-conv'&&aid!=='screen-call')setPage('services');
-},{passive:true});
+/* v92: page swipe lives in app-backend.js */
 function tab(name,btn){
   lastTab=name;syncNav(name);
   if(mode==='admin'&&name==='chats'){showScreen('screen-admin');return;}
@@ -2125,7 +2110,7 @@ renderAdmins();
 renderDevices();
 function copyNum(n){if(navigator.clipboard)navigator.clipboard.writeText(n);toast('کاپي شو: '+n);}
 </script>
-<script type="module" src="app-backend.js?v=91"></script>
+<script type="module" src="app-backend.js?v=92"></script>
 <button id="installfab" class="installfab" onclick="installApp()">⬇️ Install app</button>
 <script>
 (function(){

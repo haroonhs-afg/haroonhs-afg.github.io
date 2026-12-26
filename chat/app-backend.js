@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=91';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=92';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -2212,4 +2212,84 @@ window.__shareScreenInCall = () => shareScreenInCall();
       first=false;
     },()=>{});
   },1200);
+})();
+
+
+/* v92 (owner orders Dec 26): TikTok-photo-like swipe between the two
+   pages — swipe RIGHT on Services (page 1: Coins/Surfshark/services)
+   turns to Chat (page 2, for customers); swipe LEFT on Chat returns
+   to Services. Vertical scrolling, chat rows, composer and orbits
+   keep working: a page turn needs a clearly horizontal swipe, and
+   the tap after a swipe is swallowed so nothing opens by accident.
+   Privacy: My page/admin data is Haroon-only — enforced here too. */
+(function v92swipePrivacy(){
+  const st=document.createElement('style');
+  st.textContent=`
+  #main{touch-action:pan-y}
+  body:not(.haroon-admin) #screen-admin{display:none !important}
+  body:not(.haroon-admin) #modebar{display:none !important}`;
+  document.head.appendChild(st);
+  function privacy(){
+    const admin=!!window.__haroonAdmin;
+    document.body.classList.toggle('haroon-admin',admin);
+    if(!admin){
+      const active=document.querySelector('.screen.active');
+      if(active && active.id==='screen-admin' && window.showScreen) window.showScreen('screen-chats');
+      if(window.setMode && document.getElementById('mode-admin') &&
+         document.getElementById('mode-admin').classList.contains('on')) window.setMode('customer');
+    }
+  }
+  privacy(); setInterval(privacy,600);
+  let sx=null,sy=null,dx=0,dy=0,dragging=false,suppressClick=false;
+  const main=()=>document.getElementById('main');
+  function reset(animate){
+    const m=main(); if(!m) return;
+    if(animate && m.animate) m.animate(
+      [{transform:m.style.transform||'translateX(0)'},{transform:'translateX(0)'}],
+      {duration:180,easing:'ease-out'});
+    m.style.transform=''; m.style.transition='';
+  }
+  document.addEventListener('touchstart',(e)=>{
+    sx=null; dragging=false; dx=0; dy=0;
+    if(e.touches.length!==1) return;
+    if(e.target.closest && e.target.closest(
+      'input,textarea,select,.sheet,.composer,.chips,.statusrow,#screen-conv,#screen-call,video')) return;
+    const active=document.querySelector('.screen.active');
+    if(!active || active.id==='screen-conv' || active.id==='screen-call') return;
+    sx=e.touches[0].clientX; sy=e.touches[0].clientY;
+  },{passive:true});
+  document.addEventListener('touchmove',(e)=>{
+    if(sx===null || e.touches.length!==1) return;
+    dx=e.touches[0].clientX-sx; dy=e.touches[0].clientY-sy;
+    if(!dragging && Math.abs(dx)>14 && Math.abs(dx)>Math.abs(dy)*1.4) dragging=true;
+    if(dragging){
+      const m=main();
+      if(m){ m.style.transition='none';
+        m.style.transform='translateX('+Math.max(-90,Math.min(90,dx*0.35))+'px)'; }
+    }
+  },{passive:true});
+  document.addEventListener('touchend',()=>{
+    if(sx===null) return;
+    const wasDragging=dragging, fdx=dx, fdy=dy;
+    sx=null; dragging=false;
+    if(!wasDragging || Math.abs(fdx)<55 || Math.abs(fdx)<Math.abs(fdy)*1.4){ reset(true); return; }
+    const active=document.querySelector('.screen.active');
+    const aid=active?active.id:'';
+    let target=null;
+    if(aid==='screen-services' && fdx>0) target='chat';       /* swipe right -> page 2 */
+    else if(aid!=='screen-services' && fdx<0) target='services'; /* swipe left -> page 1 */
+    if(!target){ reset(true); return; }
+    suppressClick=true; setTimeout(()=>{suppressClick=false;},350);
+    reset(false);
+    if(window.setPage) window.setPage(target);
+    const m=main();
+    if(m && m.animate) m.animate(
+      [{transform:'translateX('+(target==='chat'?46:-46)+'px)',opacity:.55},
+       {transform:'translateX(0)',opacity:1}],
+      {duration:260,easing:'cubic-bezier(.2,.8,.25,1)'});
+  },{passive:true});
+  document.addEventListener('touchcancel',()=>{ sx=null; dragging=false; reset(true); },{passive:true});
+  document.addEventListener('click',(e)=>{
+    if(suppressClick){ e.preventDefault(); e.stopPropagation(); suppressClick=false; }
+  },true);
 })();
