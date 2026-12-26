@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=89';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=90';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -906,10 +906,12 @@ function ring() {
   stopRing();
   try {
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     callState.ringCtx = ctx;
     const beep = () => {
       const o = ctx.createOscillator(), g = ctx.createGain();
-      o.frequency.value = 880; g.gain.value = 0.06;
+      o.frequency.value = 880; g.gain.value = 0.14;
+      if (navigator.vibrate) navigator.vibrate([400, 200, 400]);
       o.connect(g); g.connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.35);
     };
     beep(); callState.ringTimer = setInterval(beep, 1400);
@@ -1229,6 +1231,7 @@ async function handleSignal(sig, chatId) {
     callState.pendingIce = [];
     showCall(sig.name || 'Customer', (sig.callType === 'video' ? '📹 Video call…' : '📞 Voice call…'), true);
     ring();
+    if (window.__haroonNotify) window.__haroonNotify('📞 ' + (sig.name || 'Customer'), sig.callType === 'video' ? '📹 ويډيو زنګ درته راغی' : '📞 وايس زنګ درته راغی', 'call-' + sig.id);
     $('call-accept').onclick = () => acceptCall(sig, chatId);
     setTimeout(() => { if (callState.callId === sig.id && !callState.pc) endCall(false); }, 45000);
     return;
@@ -2046,4 +2049,100 @@ window.__shareScreenInCall = () => shareScreenInCall();
   sync();
   setInterval(sync,700);
   document.addEventListener('click',()=>setTimeout(sync,60),true);
+})();
+
+/* v90 (owner order Dec 26): message/call alerts while app open or
+   background tab — ding + vibration + system notification (with his
+   permission). Closed-app ringing needs a native APK; not claimed. */
+(function v90alerts(){
+  let actx=null;
+  function unlock(){
+    try{
+      if(!actx) actx=new (window.AudioContext||window.webkitAudioContext)();
+      if(actx.state==='suspended') actx.resume();
+    }catch(e){}
+  }
+  document.addEventListener('pointerdown',unlock,true);
+  document.addEventListener('keydown',unlock,true);
+  function ding(){
+    unlock();
+    if(!actx) return;
+    try{
+      [1046,1568].forEach((f,i)=>{
+        const o=actx.createOscillator(),g=actx.createGain();
+        const t0=actx.currentTime+i*0.16;
+        o.frequency.value=f; o.type='sine';
+        g.gain.setValueAtTime(0.0001,t0);
+        g.gain.exponentialRampToValueAtTime(0.22,t0+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001,t0+0.34);
+        o.connect(g); g.connect(actx.destination);
+        o.start(t0); o.stop(t0+0.36);
+      });
+    }catch(e){}
+  }
+  function sysNotify(title,body,tag){
+    if(!('Notification' in window) || Notification.permission!=='granted') return;
+    if(!document.hidden && document.hasFocus && document.hasFocus()) return;
+    const opts={body:body||'',tag:tag||'haroon-chat',renotify:true,
+      vibrate:[300,150,300],icon:'./icons/icon-192.png',badge:'./icons/icon-192.png'};
+    if(navigator.serviceWorker && navigator.serviceWorker.ready){
+      navigator.serviceWorker.ready.then(r=>r.showNotification(title,opts))
+        .catch(()=>{ try{ new Notification(title,opts); }catch(e){} });
+    } else { try{ new Notification(title,opts); }catch(e){} }
+  }
+  window.__haroonNotify=function(title,body,tag){
+    if(navigator.vibrate) navigator.vibrate([350,150,350,150,500]);
+    sysNotify(title,body,tag);
+  };
+  function ensureButton(){
+    const chats=$('screen-chats'); if(!chats) return;
+    let btn=$('notif-btn');
+    const perm=('Notification' in window)?Notification.permission:'unsupported';
+    if(perm==='granted'){ if(btn) btn.remove(); return; }
+    if(!btn){
+      btn=document.createElement('button'); btn.id='notif-btn';
+      btn.style.cssText='display:block;margin:6px auto 2px;background:#008069;color:#fff;border:0;'+
+        'border-radius:999px;padding:9px 20px;font-size:15px;font-weight:800;cursor:pointer;'+
+        'box-shadow:0 3px 10px rgba(0,128,105,.4)';
+      btn.textContent='🔔 نوټیفیکیشن چالان کړه';
+      btn.onclick=async()=>{
+        unlock();
+        if(!('Notification' in window)){ toast('دا موبایل نوټیفیکیشن نه ملاتړ کوي'); return; }
+        try{
+          const p=await Notification.requestPermission();
+          if(p==='granted'){ ding(); if(navigator.vibrate) navigator.vibrate(200);
+            toast('✅ نوټیفیکیشن چالان شو'); btn.remove(); }
+          else toast('نوټیفیکیشن بند دی — د موبایل په Settings کې یې چالان کړه');
+        }catch(e){ toast('نوټیفیکیشن چالان نه شو'); }
+      };
+      const hero=$('chathero');
+      if(hero && hero.after) hero.after(btn); else chats.insertBefore(btn,chats.firstChild);
+    }
+  }
+  ensureButton(); setInterval(ensureButton,1500);
+  /* New-message watcher: ding/vibrate/notify when my unread count grows. */
+  let watchingUid=null;
+  setInterval(()=>{
+    if(!fb || !me || watchingUid===me.uid) return;
+    watchingUid=me.uid;
+    const seen=new Map(); let first=true;
+    const q=fb.query(fb.collection(fb.db,'chats'),fb.where('members','array-contains',me.uid));
+    fb.onSnapshot(q,(snap)=>{
+      snap.forEach((d)=>{
+        const c=d.data();
+        const unread=(c.unread && c.unread[me.uid])||0;
+        const prev=seen.get(d.id);
+        seen.set(d.id,unread);
+        if(first || prev===undefined || unread<=prev) return;
+        const otherUid=(c.members||[]).find(u=>u!==me.uid)||'';
+        const info=(c.memberInfo && c.memberInfo[otherUid])||{};
+        const name=otherUid===HAROON_UID?'𓆩♡𓆪 هارون 𓆩♡𓆪':(info.name||'Customer');
+        const body=String(c.lastMessage||'نوی پیغام').slice(0,120);
+        if(body.startsWith('☎CALL☎')) return;
+        ding();
+        window.__haroonNotify('💬 '+name,body,'msg-'+d.id);
+      });
+      first=false;
+    },()=>{});
+  },1200);
 })();

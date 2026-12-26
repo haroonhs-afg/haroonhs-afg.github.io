@@ -1,6 +1,6 @@
 /* Service worker — caches the app shell so the Services page opens offline.
    Bump CACHE_VERSION on every deploy so phones pick up the new version. */
-const CACHE_VERSION = 'haroon-app-v89';
+const CACHE_VERSION = 'haroon-app-v90';
 const APP_SHELL = [
   './',
   './index.html',
@@ -52,4 +52,28 @@ self.addEventListener('fetch', (event) => {
       return res;
     }).catch(() => caches.match(req))
   );
+});
+
+/* v90: tapping a message/call notification opens/focuses the app.
+   Push handler ready for a future push server (none yet — alerts fire
+   from the open/background page, closed-app ringing needs native APK). */
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) { if ('focus' in c) return c.focus(); }
+      return self.clients.openWindow('./');
+    })
+  );
+});
+self.addEventListener('push', (event) => {
+  let data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(data.title || '𓆩♡𓆪 هارون 𓆩♡𓆪', {
+    body: data.body || 'نوی پیغام',
+    icon: './icons/icon-192.png',
+    badge: './icons/icon-192.png',
+    vibrate: [300, 150, 300],
+    tag: data.tag || 'haroon-chat'
+  }));
 });
