@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=86';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=87';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -582,10 +582,10 @@ async function openRealChat(otherUid, prefill, existingChatId, displayName) {
   if (document.getElementById('wa-style')) return;
   const st=document.createElement('style'); st.id='wa-style';
   st.textContent = `
-  .chatbg{padding:12px 10px 16px !important}
-  .bubble{max-width:82% !important;padding:6px 8px 4px 10px !important;border-radius:8px !important;margin:0 0 3px !important;font-size:15.5px !important;line-height:1.4 !important;box-shadow:0 1px 1px rgba(11,20,26,.13) !important}
-  .bubble.in{border-top-left-radius:0 !important}
-  .bubble.out{border-top-right-radius:0 !important}
+  .chatbg{padding:12px 10px 16px !important;direction:ltr !important}
+  .bubble{display:block;width:fit-content;clear:both;unicode-bidi:plaintext;max-width:82% !important;padding:6px 8px 4px 10px !important;border-radius:8px !important;margin:0 0 3px !important;font-size:15.5px !important;line-height:1.4 !important;box-shadow:0 1px 1px rgba(11,20,26,.13) !important}
+  .bubble.in{border-top-left-radius:0 !important;margin-right:auto !important;margin-left:0 !important;align-self:flex-start}
+  .bubble.out{border-top-right-radius:0 !important;margin-left:auto !important;margin-right:0 !important;align-self:flex-end}
   .bubble .time{font-size:11px !important;margin-top:1px !important;float:right;margin-left:10px;position:relative;top:5px}
   .bubble .ticks{color:#53bdeb;font-size:12px;letter-spacing:-3px}
   .bubble img{border-radius:6px !important}
@@ -659,6 +659,7 @@ function listenMessages() {
       div.className = 'bubble real ' + (mine ? 'out' : 'in');
       div.dataset.mid = d.id;
       div.dataset.mine = mine ? '1' : '';
+      div.dir = 'auto';
       div.style.cursor = 'pointer';
       div.title = 'Tap for delete options';
       div.onclick = () => messageOptions(d.id, mine);
@@ -866,13 +867,13 @@ function callOverlay() {
     + '<div style="position:relative;z-index:2;text-shadow:0 1px 6px #000">'
     + '<div id="call-name" style="font-size:26px;font-weight:700"></div>'
     + '<div id="call-status" style="opacity:.9;margin-top:6px"></div></div>'
-    + '<div style="position:relative;z-index:2;display:flex;gap:18px;margin-top:10px">'
-    + '<button id="call-mute" style="width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px">🎙️</button>'
-    + '<button id="call-accept" style="width:66px;height:66px;border-radius:50%;border:0;background:#25d366;color:#fff;font-size:28px;display:none">📞</button>'
-    + '<button id="call-end" style="width:66px;height:66px;border-radius:50%;border:0;background:#ea0038;color:#fff;font-size:28px">📞</button>'
-    + '<button id="call-cam" style="width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px">📹</button>'
-    + '<button id="call-sound" title="Sound / speaker" style="width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px">🔊</button>'
-    + '<button id="call-share" title="Share screen" style="width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px">🖥️</button>'
+    + '<div id="call-controls" style="position:absolute;z-index:3;right:12px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:10px">'
+    + '<button id="call-mute" title="Microphone on/off" style="width:46px;height:46px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:20px">🎙️</button>'
+    + '<button id="call-cam" title="My camera on/off" style="width:46px;height:46px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:20px">📹</button>'
+    + '<button id="call-sound" title="Sound / speaker" style="width:46px;height:46px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:20px">🔊</button>'
+    + '<button id="call-share" title="Share / stop sharing my screen" style="width:46px;height:46px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:20px">🖥️</button>'
+    + '<button id="call-accept" style="width:54px;height:54px;border-radius:50%;border:0;background:#25d366;color:#fff;font-size:24px;display:none">📞</button>'
+    + '<button id="call-end" style="width:54px;height:54px;border-radius:50%;border:0;background:#ea0038;color:#fff;font-size:24px">📞</button>'
     + '<audio id="call-audio" autoplay playsinline></audio>'
     + '</div>';
   document.body.appendChild(el);
@@ -882,11 +883,11 @@ function callOverlay() {
     if (t) { t.enabled = !t.enabled; $('call-mute').textContent = t.enabled ? '🎙️' : '🔇'; }
   };
   $('call-sound').onclick = () => { playRemoteSound(true); };
-  $('call-share').onclick = () => { shareScreenInCall(); };
-  $('call-cam').onclick = () => {
-    const t = callState.local && callState.local.getVideoTracks()[0];
-    if (t) { t.enabled = !t.enabled; $('call-cam').textContent = t.enabled ? '📹' : '🚫'; }
+  $('call-share').onclick = () => {
+    if (callState.screenTrack) stopScreenShare();
+    else shareScreenInCall();
   };
+  $('call-cam').onclick = () => { toggleMyCamera(); };
   return el;
 }
 function showCall(name, status, incoming) {
@@ -895,6 +896,9 @@ function showCall(name, status, incoming) {
   $('call-name').textContent = name || 'Call';
   $('call-status').textContent = status || '';
   $('call-accept').style.display = incoming ? '' : 'none';
+  const camBtn = $('call-cam'); if (camBtn) camBtn.textContent = '📹';
+  const shareBtn = $('call-share'); if (shareBtn) shareBtn.textContent = callState.screenTrack ? '⏹️' : '🖥️';
+  const muteBtn = $('call-mute'); if (muteBtn) muteBtn.textContent = '🎙️';
   $('call-end').style.transform = 'rotate(135deg)';
 }
 function hideCall() { const el = $('call-overlay'); if (el) el.style.display = 'none'; stopRing(); }
@@ -1000,10 +1004,91 @@ function newPeer(chatId, callId) {
   };
   return pc;
 }
+const CALL_AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: { ideal: 48000 } };
+function tuneOpusSdp(sdp) {
+  try {
+    const m = sdp.match(/a=rtpmap:(\d+) opus\/48000/i);
+    if (!m) return sdp;
+    const re = new RegExp('a=fmtp:' + m[1] + ' ([^\\r\\n]*)');
+    return sdp.replace(re, (line, params) => {
+      let p = params;
+      if (!/maxaveragebitrate/i.test(p)) p += ';maxaveragebitrate=64000';
+      if (!/useinbandfec/i.test(p)) p += ';useinbandfec=1';
+      if (!/stereo=/i.test(p)) p += ';stereo=0';
+      return 'a=fmtp:' + m[1] + ' ' + p;
+    });
+  } catch (e) { return sdp; }
+}
+function applyCallAudioQuality(pc) {
+  try {
+    pc.getSenders().forEach((sender) => {
+      if (!sender.track || sender.track.kind !== 'audio' || !sender.getParameters) return;
+      const params = sender.getParameters();
+      if (!params.encodings || !params.encodings.length) params.encodings = [{}];
+      params.encodings[0].maxBitrate = 64000;
+      params.encodings[0].priority = 'high';
+      params.encodings[0].networkPriority = 'high';
+      sender.setParameters(params).catch(() => {});
+    });
+  } catch (e) {}
+}
+async function toggleMyCamera() {
+  const btn = $('call-cam');
+  if (callState.screenTrack) { await stopScreenShare(); }
+  let t = callState.local && callState.local.getVideoTracks()[0];
+  if (!t) {
+    // Voice call: the person can open their own camera mid-call.
+    try {
+      const cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } } });
+      t = cam.getVideoTracks()[0];
+      if (!callState.local) callState.local = new MediaStream();
+      callState.local.addTrack(t);
+      if (callState.pc) {
+        const sender = callState.pc.getSenders().find((x) => x.track && x.track.kind === 'video');
+        if (sender) await sender.replaceTrack(t);
+        else {
+          callState.pc.addTrack(t, callState.local);
+          const offer = await callState.pc.createOffer();
+          await callState.pc.setLocalDescription({ type: offer.type, sdp: tuneOpusSdp(offer.sdp) });
+          await sendSignal(callState.chatId, { id: callState.callId, kind: 'reoffer', from: me.uid, sdp: callState.pc.localDescription.toJSON(), ts: Date.now() });
+        }
+      }
+      const lv = $('call-local'); if (lv) { lv.srcObject = callState.local; lv.style.display = ''; }
+      if (btn) btn.textContent = '📹';
+      toast('Your camera is on 📹 — tap 📹 again to turn it off');
+    } catch (e) { toast('Allow camera to turn it on'); }
+    return;
+  }
+  t.enabled = !t.enabled;
+  if (btn) btn.textContent = t.enabled ? '📹' : '🚫';
+  const lv = $('call-local'); if (lv) lv.style.opacity = t.enabled ? '1' : '0.25';
+  toast(t.enabled ? 'Your camera is on 📹' : 'Your camera is off 🚫');
+}
+async function stopScreenShare() {
+  const track = callState.screenTrack;
+  if (!track) return;
+  callState.screenTrack = null;
+  track.onended = null;
+  try { track.stop(); } catch (e) {}
+  const shareBtn = $('call-share'); if (shareBtn) shareBtn.textContent = '🖥️';
+  try {
+    let camTrack = callState.local && callState.local.getVideoTracks()[0];
+    if (!camTrack) {
+      const cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+      camTrack = cam.getVideoTracks()[0];
+      if (!callState.local) callState.local = new MediaStream();
+      callState.local.addTrack(camTrack);
+    }
+    const sender = callState.pc && callState.pc.getSenders().find((x) => x.track && x.track.kind === 'video');
+    if (sender) await sender.replaceTrack(camTrack);
+    const lv = $('call-local'); if (lv) { lv.srcObject = callState.local; lv.style.opacity = camTrack.enabled ? '1' : '0.25'; }
+  } catch (e) {}
+  toast('Screen sharing stopped 🖥️');
+}
 async function getMedia(type) {
   if (window.__nextLocalStream) { const st = window.__nextLocalStream; window.__nextLocalStream = null; return st; }
   const stream = await navigator.mediaDevices.getUserMedia({
-    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+    audio: CALL_AUDIO,
     video: type === 'video' ? { facingMode: 'user', width: { ideal: 720 }, height: { ideal: 1280 } } : false
   });
   stream.getTracks().forEach((t) => { t.enabled = true; });
@@ -1013,7 +1098,7 @@ async function getScreenStream() {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) return null;
   const screen = await navigator.mediaDevices.getDisplayMedia({ video: { frameRate: { ideal: 15, max: 30 } }, audio: false });
   let mic = null;
-  try { mic = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } }); } catch (e) {}
+  try { mic = await navigator.mediaDevices.getUserMedia({ audio: CALL_AUDIO }); } catch (e) {}
   const tracks = [...screen.getVideoTracks(), ...(mic ? mic.getAudioTracks() : [])];
   return new MediaStream(tracks);
 }
@@ -1042,6 +1127,7 @@ async function shareScreenInCall() {
   }
   const track = screen.getVideoTracks()[0];
   callState.screenTrack = track;
+  const shareBtn = $('call-share'); if (shareBtn) shareBtn.textContent = '⏹️';
   const sender = callState.pc.getSenders().find((x) => x.track && x.track.kind === 'video');
   if (sender) {
     await sender.replaceTrack(track);
@@ -1055,16 +1141,7 @@ async function shareScreenInCall() {
     const lv = $('call-local'); if (lv) lv.srcObject = screen;
     toast('You are sharing your screen 🖥️');
   }
-  track.onended = async () => {
-    callState.screenTrack = null;
-    try {
-      const cam = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-      const s2 = callState.pc && callState.pc.getSenders().find((x) => x.track && x.track.kind === 'video');
-      if (s2) await s2.replaceTrack(cam.getVideoTracks()[0]);
-      const lv = $('call-local'); if (lv) lv.srcObject = cam;
-    } catch (e) {}
-    toast('Screen sharing stopped');
-  };
+  track.onended = () => { stopScreenShare(); };
 }
 async function startRealCall(type) {
   if (!configured || !me || !currentOtherUid || !currentChatId) {
@@ -1084,8 +1161,9 @@ async function startRealCall(type) {
   const pc = newPeer(currentChatId, callState.callId);
   callState.pc = pc;
   callState.local.getTracks().forEach((t) => pc.addTrack(t, callState.local));
+  applyCallAudioQuality(pc);
   const offer = await pc.createOffer();
-  await pc.setLocalDescription(offer);
+  await pc.setLocalDescription({ type: offer.type, sdp: tuneOpusSdp(offer.sdp) });
   await waitIceComplete(pc);
   await sendSignal(currentChatId, {
     id: callState.callId, kind: 'offer', callType: type, from: me.uid,
@@ -1107,12 +1185,13 @@ async function acceptCall(sig, chatId) {
   const pc = newPeer(chatId, sig.id);
   callState.pc = pc;
   callState.local.getTracks().forEach((t) => pc.addTrack(t, callState.local));
+  applyCallAudioQuality(pc);
   await pc.setRemoteDescription(sig.sdp);
   callState.remoteSet = true;
   for (const c of callState.pendingIce) { try { await pc.addIceCandidate(c); } catch (e) {} }
   callState.pendingIce = [];
   const answer = await pc.createAnswer();
-  await pc.setLocalDescription(answer);
+  await pc.setLocalDescription({ type: answer.type, sdp: tuneOpusSdp(answer.sdp) });
   await waitIceComplete(pc);
   await sendSignal(chatId, { id: sig.id, kind: 'answer', from: me.uid, sdp: pc.localDescription.toJSON(), ts: Date.now() });
 }
@@ -1315,11 +1394,11 @@ window.sendOrMic = async function () {
     else { toast('Open a chat first'); return; }
   }
   try {
-    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    voiceStream = await navigator.mediaDevices.getUserMedia({ audio: CALL_AUDIO });
   } catch (e) { toast('Allow microphone to record'); return; }
   voiceChunks = []; voiceCancelled = false;
   const mime = ['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
-  voiceRecorder = new MediaRecorder(voiceStream, mime ? { mimeType: mime, audioBitsPerSecond: 24000 } : { audioBitsPerSecond: 24000 });
+  voiceRecorder = new MediaRecorder(voiceStream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 });
   setTimeout(() => { if (voiceRecorder && voiceRecorder.state === 'recording') voiceRecorder.stop(); }, 60000);
   voiceRecorder.ondataavailable = (e) => { if (e.data.size) voiceChunks.push(e.data); };
   voiceRecorder.onstop = async () => {
@@ -1650,9 +1729,10 @@ window.__shareScreenInCall = () => shareScreenInCall();
     }
     if(!$('call-flip')){
       const b=document.createElement('button'); b.id='call-flip'; b.textContent='🔄'; b.title='Flip camera';
-      b.style.cssText='width:58px;height:58px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:24px';
+      b.style.cssText='width:46px;height:46px;border-radius:50%;border:0;background:#2a3942;color:#fff;font-size:20px';
       b.onclick=async()=>{
         if(!callState.pc) return;
+        if(callState.screenTrack){ toast('Stop screen sharing first 🖥️'); return; }
         facing=(facing==='user'?'environment':'user');
         try{
           const cam=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing}});
