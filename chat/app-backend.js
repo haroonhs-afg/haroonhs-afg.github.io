@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=94';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=95';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -2357,4 +2357,123 @@ window.__shareScreenInCall = () => shareScreenInCall();
       pc.innerHTML=bubblePhone+'Chat'; pc.dataset.waIcon='1'; }
   }
   apply(); setInterval(apply,900);
+})();
+
+
+/* v95 (owner correction Dec 26): v94 was NOT right. His model:
+   Page 1 = Coins/Surfshark/business services. Finger swipe RIGHT ->
+   Page 2 = his customers (chat list). Swipe LEFT on Page 2 -> back
+   to Page 1. Everything else (Customer page/My page bar, admin,
+   settings items) belongs inside Settings/Tools, not on the front
+   surface. Root bug fixed: for Haroon (admin) setPage('chat') and
+   the Chats tab opened screen-admin (My page) instead of customers. */
+(function v95pagesSettings(){
+  const st=document.createElement('style');
+  st.textContent=`
+  #modebar{display:none !important}
+  html,body,#main,.screen{touch-action:pan-y}
+  #screen-tools #notif-btn{margin:10px auto !important}`;
+  document.head.appendChild(st);
+
+  /* Page 2 is ALWAYS the customers/chat list — never My page. */
+  window.setPage=function(p){
+    if(p==='services'){ window.showScreen('screen-services'); return; }
+    window.showScreen('screen-chats');
+    if(window.syncNav) window.syncNav('chats');
+  };
+  const origTab=window.tab;
+  window.tab=function(name,btn){
+    if(name==='chats'){ window.showScreen('screen-chats'); if(window.syncNav) window.syncNav('chats'); return; }
+    if(origTab) origTab(name,btn);
+  };
+  window.backToChats=function(){
+    window.showScreen('screen-chats'); if(window.syncNav) window.syncNav('chats');
+  };
+  window.backFromSettings=function(){
+    window.showScreen('screen-tools'); if(window.syncNav) window.syncNav('tools');
+  };
+
+  /* My page lives inside Settings/Tools, Haroon-only. */
+  function settingsRows(){
+    const admin=!!window.__haroonAdmin;
+    ['screen-tools','screen-settings'].forEach((sid)=>{
+      const screen=document.getElementById(sid); if(!screen) return;
+      let row=screen.querySelector('.v95-mypage-row');
+      if(!admin){ if(row) row.remove(); return; }
+      if(row) return;
+      row=document.createElement('div');
+      row.className='toolrow v95-mypage-row';
+      row.innerHTML='<div class="tic">👑</div><div class="mid">'+
+        '<div class="name">My page — زما پاڼه</div>'+
+        '<div class="sub">تنظیمات • یوازې ته • WhatsApp نمبرونه او Admin</div></div>›';
+      row.onclick=()=>{ if(window.setMode) window.setMode('admin'); };
+      const head=screen.querySelector('.detailhead');
+      if(head && head.after) head.after(row);
+      else screen.insertBefore(row,screen.firstChild);
+    });
+    /* Notification enable button: Settings/Tools, not chat surface. */
+    const btn=document.getElementById('notif-btn');
+    const tools=document.getElementById('screen-tools');
+    if(btn && tools && btn.parentElement!==tools){
+      const row=tools.querySelector('.v95-mypage-row');
+      if(row && row.after) row.after(btn);
+      else tools.insertBefore(btn,tools.firstChild);
+    }
+  }
+  settingsRows(); setInterval(settingsRows,700);
+
+  /* Reliable full-page swipe, capture phase so it wins over v92:
+     RIGHT on Page 1 -> customers; LEFT on Page 2 -> Page 1. */
+  let sx=null,sy=null,dx=0,dy=0,horiz=false;
+  const main=()=>document.getElementById('main');
+  function clearDrag(){
+    const m=main(); if(m){ m.style.transform=''; m.style.transition=''; }
+  }
+  document.addEventListener('touchstart',(e)=>{
+    sx=null; dx=0; dy=0; horiz=false;
+    if(e.touches.length!==1) return;
+    if(e.target.closest && e.target.closest(
+      'input,textarea,select,.sheet,.overlay,#composer,.composer,#screen-conv,#screen-call,video')) return;
+    const active=document.querySelector('.screen.active');
+    if(!active || active.id==='screen-conv' || active.id==='screen-call') return;
+    sx=e.touches[0].clientX; sy=e.touches[0].clientY;
+  },{passive:true,capture:true});
+  document.addEventListener('touchmove',(e)=>{
+    if(sx===null || e.touches.length!==1) return;
+    dx=e.touches[0].clientX-sx; dy=e.touches[0].clientY-sy;
+    if(!horiz && Math.abs(dx)>12 && Math.abs(dx)>Math.abs(dy)*1.2) horiz=true;
+    if(horiz){
+      e.preventDefault(); /* stop browser taking the gesture */
+      const m=main();
+      if(m){ m.style.transition='none';
+        m.style.transform='translateX('+Math.max(-110,Math.min(110,dx*0.4))+'px)'; }
+    }
+  },{passive:false,capture:true});
+  document.addEventListener('touchend',(e)=>{
+    if(sx===null) return;
+    const fdx=dx,fdy=dy,was=horiz;
+    sx=null; horiz=false;
+    if(!was || Math.abs(fdx)<40 || Math.abs(fdx)<Math.abs(fdy)*1.2){ clearDrag(); return; }
+    const active=document.querySelector('.screen.active');
+    const aid=active?active.id:'';
+    let target=null;
+    if(aid==='screen-services' && fdx>0) target='chat';        /* swipe RIGHT -> customers */
+    else if(aid!=='screen-services' && fdx<0) target='services'; /* swipe LEFT -> page 1 */
+    clearDrag();
+    if(!target) return;
+    e.preventDefault(); e.stopPropagation();
+    window.setPage(target);
+    const m=main();
+    if(m && m.animate) m.animate(
+      [{transform:'translateX('+(target==='chat'?-56:56)+'px)',opacity:.5},
+       {transform:'translateX(0)',opacity:1}],
+      {duration:280,easing:'cubic-bezier(.2,.8,.25,1)'});
+    /* swallow the click that follows the swipe */
+    const swallow=(ev)=>{ ev.preventDefault(); ev.stopPropagation();
+      document.removeEventListener('click',swallow,true); };
+    document.addEventListener('click',swallow,true);
+    setTimeout(()=>document.removeEventListener('click',swallow,true),400);
+  },{passive:false,capture:true});
+  document.addEventListener('touchcancel',()=>{ sx=null; horiz=false; clearDrag(); },
+    {passive:true,capture:true});
 })();
