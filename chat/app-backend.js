@@ -8,7 +8,7 @@
    There is intentionally NO flagging option anywhere in
    this app, and users cannot change app settings/updates.
    ============================================================ */
-import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=100';
+import { firebaseConfig, HAROON_UID as CONFIG_HAROON_UID, HAROON_PHONE, HAROON_NAME, HAROON_TIKTOK, WHATSAPP_FALLBACK } from './firebase-config.js?v=102';
 let HAROON_UID = CONFIG_HAROON_UID;
 
 const configured = Boolean(firebaseConfig.apiKey && firebaseConfig.projectId && firebaseConfig.appId);
@@ -166,7 +166,7 @@ function hideFakeChats() {
     div.innerHTML = '<div class="card" style="text-align:center;line-height:1.8">'
       + '<div style="font-size:34px">💬</div>'
       + '<b>Chat is being connected</b><br>'
-      + 'Message Haroon on WhatsApp <b>' + esc(WHATSAPP_FALLBACK) + '</b> for now.<br>'
+      + 'WhatsApp <b>0748129812</b>, Instagram <b>@haroonhs.2</b>, Telegram <b>0702856538</b>, IMO <b>0747899713</b>, Email <b>uu8897326@gmail.com</b>.<br>'
       + '<button class="btn" style="margin-top:10px" onclick="openSignup()">Sign up / Log in with your number</button></div>';
     chats.appendChild(div);
   }
@@ -221,12 +221,12 @@ const HaroonBackend = {
         return;
       } catch (e) { /* fall through to honest notice */ }
     }
-    toast('Chat is being connected — ask the customer on WhatsApp ' + WHATSAPP_FALLBACK);
+    toast('Message Haroon on WhatsApp 0748129812, Instagram @haroonhs.2, Telegram 0702856538, IMO 0747899713, Email uu8897326@gmail.com');
   },
 
   /* ---------- phone sign-in ---------- */
   async startPhoneAuth() {
-    if (!configured) { toast('Chat is being connected — message Haroon on WhatsApp ' + WHATSAPP_FALLBACK); return; }
+    if (!configured) { toast('Message Haroon on WhatsApp 0748129812, Instagram @haroonhs.2, Telegram 0702856538, IMO 0747899713, Email uu8897326@gmail.com'); return; }
     await ensureFirebase();
     const cc = ($('ccode').value || '+93').trim();
     const num = ($('pnumber').value || '').replace(/[\s-]/g, '').replace(/^0+/, '');
@@ -827,7 +827,7 @@ const originalChatWithHaroon = window.chatWithHaroon;
 window.chatWithHaroon = async function (service) {
   if (!configured) {
     if (originalChatWithHaroon) originalChatWithHaroon(service);
-    setBanner('Chat is being connected — message Haroon on WhatsApp ' + WHATSAPP_FALLBACK);
+    setBanner('Message Haroon on WhatsApp 0748129812, Instagram @haroonhs.2, Telegram 0702856538, IMO 0747899713, Email uu8897326@gmail.com');
     return;
   }
   if (me && !HAROON_UID) { await ensureFirebase(); await resolveHaroonUid(); }
@@ -837,7 +837,7 @@ window.chatWithHaroon = async function (service) {
     toast('Sign in with your number, then chat with Haroon here');
     return;
   }
-  if (!HAROON_UID) { toast('Chat is being connected — message Haroon on WhatsApp ' + WHATSAPP_FALLBACK); return; }
+  if (!HAROON_UID) { toast('Message Haroon on WhatsApp 0748129812, Instagram @haroonhs.2, Telegram 0702856538, IMO 0747899713, Email uu8897326@gmail.com'); return; }
   if (me.uid === HAROON_UID) { if (window.setPage) window.setPage('chat'); return; }
   openRealChat(HAROON_UID, service);
 };
@@ -901,7 +901,7 @@ window.startCall = function (people, kind) {
 (async function boot() {
   countDownload();
   if (!configured) {
-    setBanner('Chat is being connected — message Haroon on WhatsApp ' + WHATSAPP_FALLBACK);
+    setBanner('Message Haroon on WhatsApp 0748129812, Instagram @haroonhs.2, Telegram 0702856538, IMO 0747899713, Email uu8897326@gmail.com');
     hideFakeChats();
     return;
   }
@@ -927,7 +927,7 @@ window.startCall = function (people, kind) {
       }
     });
   } catch (e) {
-    setBanner('Chat is being connected — message Haroon on WhatsApp ' + WHATSAPP_FALLBACK);
+    setBanner('Message Haroon on WhatsApp 0748129812, Instagram @haroonhs.2, Telegram 0702856538, IMO 0747899713, Email uu8897326@gmail.com');
     hideFakeChats();
   }
 })();
@@ -1090,7 +1090,7 @@ function newPeer(chatId, callId) {
   };
   return pc;
 }
-const CALL_AUDIO = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1, sampleRate: { ideal: 48000 } };
+const CALL_AUDIO = { echoCancellation: { ideal: true }, noiseSuppression: { ideal: true }, autoGainControl: { ideal: true }, channelCount: { ideal: 1 }, sampleRate: { ideal: 48000 }, sampleSize: { ideal: 16 }, latency: { ideal: 0.02 } };
 function tuneOpusSdp(sdp) {
   try {
     const m = sdp.match(/a=rtpmap:(\d+) opus\/48000/i);
@@ -1098,8 +1098,10 @@ function tuneOpusSdp(sdp) {
     const re = new RegExp('a=fmtp:' + m[1] + ' ([^\\r\\n]*)');
     return sdp.replace(re, (line, params) => {
       let p = params;
-      if (!/maxaveragebitrate/i.test(p)) p += ';maxaveragebitrate=64000';
+      if (!/maxaveragebitrate/i.test(p)) p += ';maxaveragebitrate=96000';
       if (!/useinbandfec/i.test(p)) p += ';useinbandfec=1';
+      if (!/maxplaybackrate/i.test(p)) p += ';maxplaybackrate=48000';
+      if (!/usedtx/i.test(p)) p += ';usedtx=0';
       if (!/stereo=/i.test(p)) p += ';stereo=0';
       return 'a=fmtp:' + m[1] + ' ' + p;
     });
@@ -1111,7 +1113,7 @@ function applyCallAudioQuality(pc) {
       if (!sender.track || sender.track.kind !== 'audio' || !sender.getParameters) return;
       const params = sender.getParameters();
       if (!params.encodings || !params.encodings.length) params.encodings = [{}];
-      params.encodings[0].maxBitrate = 64000;
+      params.encodings[0].maxBitrate = 96000;
       params.encodings[0].priority = 'high';
       params.encodings[0].networkPriority = 'high';
       sender.setParameters(params).catch(() => {});
@@ -1485,7 +1487,7 @@ window.sendOrMic = async function () {
   } catch (e) { toast('Allow microphone to record'); return; }
   voiceChunks = []; voiceCancelled = false;
   const mime = ['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm'].find(t => window.MediaRecorder && MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t));
-  voiceRecorder = new MediaRecorder(voiceStream, mime ? { mimeType: mime, audioBitsPerSecond: 64000 } : { audioBitsPerSecond: 64000 });
+  voiceRecorder = new MediaRecorder(voiceStream, mime ? { mimeType: mime, audioBitsPerSecond: 96000 } : { audioBitsPerSecond: 96000 });
   setTimeout(() => { if (voiceRecorder && voiceRecorder.state === 'recording') voiceRecorder.stop(); }, 60000);
   voiceRecorder.ondataavailable = (e) => { if (e.data.size) voiceChunks.push(e.data); };
   voiceRecorder.onstop = async () => {
@@ -1991,9 +1993,9 @@ window.__shareScreenInCall = () => shareScreenInCall();
   function addBox(){
     const screen=$('screen-chats'); if(!screen||$('wabox')) return;
     const box=document.createElement('div'); box.id='wabox';
-    box.innerHTML='<div class="t">🟢 WhatsApp — زما نمبرونه</div>'
-      +'<a class="num" href="https://wa.me/93700204637" target="_blank" rel="noopener"><div><b>WhatsApp Business</b><br><span>0700204637</span></div><span class="open">Open</span></a>'
-      +'<a class="num" href="https://wa.me/93747899713" target="_blank" rel="noopener"><div><b>WhatsApp</b><br><span>0747899713</span></div><span class="open">Open</span></a>'
+    box.innerHTML='<div class="t">📷 Instagram، Telegram او IMO — زما اړیکې (واټساپ بند دی)</div>'
+      +'<a class="num" href="https://www.instagram.com/haroonhs.2" target="_blank" rel="noopener"><div><b>Instagram</b><br><span>@haroonhs.2</span></div><span class="open">Open</span></a>'
+      +'<a class="num" href="https://t.me/+93702856538" target="_blank" rel="noopener"><div><b>Telegram</b><br><span>0702856538</span></div><span class="open">Open</span></a>'
       +'<div id="wainbox"></div>';
     const hero=$('chathero');
     if(hero&&hero.nextSibling) screen.insertBefore(box,hero.nextSibling);
@@ -2124,7 +2126,7 @@ window.__shareScreenInCall = () => shareScreenInCall();
     const head=$('wahead'), hero=$('chathero'), wa=$('wabox');
     if(hero && !hero.querySelector('.heronums')){
       const nums=document.createElement('div'); nums.className='heronums';
-      nums.innerHTML='🟢 WhatsApp<br><b>0700204637</b><br><b>0747899713</b>';
+      nums.innerHTML='💬 WhatsApp <a href="https://wa.me/93748129812" target="_blank" rel="noopener" style="color:inherit"><b>0748129812</b></a><br>📷 Instagram <b>@haroonhs.2</b><br>✈️ Telegram <b>0702856538</b><br>☎️ IMO <b>0747899713</b>';
       hero.appendChild(nums);
     }
     if(head && hero && head.nextSibling!==hero) head.after(hero);
@@ -2278,9 +2280,9 @@ window.__shareScreenInCall = () => shareScreenInCall();
     box=document.createElement('div'); box.id='mypage-nums';
     box.style.cssText='margin:10px;background:linear-gradient(135deg,#075e54,#128c7e 55%,#25d366);'+
       'color:#fff;border-radius:18px;padding:14px 16px;box-shadow:0 4px 14px rgba(7,94,84,.35)';
-    box.innerHTML='<div style="font-weight:800;font-size:16px">🟢 زما د WhatsApp نمبرونه — یوازې زما پاڼه</div>'
+    box.innerHTML='<div style="font-weight:800;font-size:16px">🟢 زما د اړیکې نمبرونه — یوازې زما پاڼه</div>'
       +'<div style="margin-top:8px;font-size:15px;line-height:1.9">'
-      +'WhatsApp Business: <b dir="ltr">0700204637</b><br>WhatsApp: <b dir="ltr">0747899713</b></div>';
+      +'WhatsApp: <b dir="ltr">0748129812</b><br>Instagram: <b dir="ltr">@haroonhs.2</b><br>Telegram: <b dir="ltr">0702856538</b><br>IMO: <b dir="ltr">0747899713</b><br>Email: <b dir="ltr">uu8897326@gmail.com</b></div>';
     screen.insertBefore(box,screen.firstChild);
   }
   sync(); setInterval(sync,700);
@@ -2480,7 +2482,7 @@ window.__shareScreenInCall = () => shareScreenInCall();
       +row('🗄️','Storage and data','Space used by this app','__v96storage()')
       +row('🌐','App language','پښتو / English',"toast('App language: پښتو / English')")
       +section('❓ Help — مرسته')
-      +row('❓','Help','Questions and support',"toast('Help: message Haroon in chat or WhatsApp 0747899713')")
+      +row('❓','Help','Questions and support',"toast('Help: WhatsApp 0748129812 · Instagram @haroonhs.2 · Telegram 0702856538 · IMO 0747899713 · Email uu8897326@gmail.com')")
       +row('📤','Tell a friend','Share this app','shareApp()')
       +row('⬇️','Install app','Download / install on your phone',"openSheet('install')");
     screen.appendChild(box);
@@ -2571,7 +2573,7 @@ window.__shareScreenInCall = () => shareScreenInCall();
            ['Lists',"openLists()"],['Settings',"openSettings()"]],
     contacts:[['Contact settings',"openSettings()"],['Invite a contact',"shareApp()"],
               ['Contacts',"openContacts()"],['Refresh',"openContacts()"],
-              ['Help',"toast('Help: message Haroon in chat or WhatsApp 0747899713')"]],
+              ['Help',"toast('Help: WhatsApp 0748129812 · Instagram @haroonhs.2 · Telegram 0702856538 · IMO 0747899713 · Email uu8897326@gmail.com')"]],
     tools:[['Advertise',"toolDetail('ads')"],['Short link',"copyAppLink()"],
            ['Events',"toast('Events come in the next update')"],['Settings',"openSettings()"]]
   };
@@ -2708,7 +2710,7 @@ window.__shareScreenInCall = () => shareScreenInCall();
       +sec('Manage your account')
       +row('🏪','Profile','Manage address, hours and websites',"toolDetail('profile')")
       +row('🔗','Instagram &amp; Facebook','Connect to reach more customers',"openConnect('tools')")
-      +row('❓','Help Centre','Get help, contact us',"toast('Help: message Haroon in chat or WhatsApp 0747899713')");
+      +row('❓','Help Centre','Get help, contact us',"toast('Help: WhatsApp 0748129812 · Instagram @haroonhs.2 · Telegram 0702856538 · IMO 0747899713 · Email uu8897326@gmail.com')");
     screen.appendChild(box);
   }
 
@@ -2760,7 +2762,7 @@ window.__shareScreenInCall = () => shareScreenInCall();
       +row('🗄️','Storage and data','Network usage, auto-download','__v96storage()')
       +row('♿','Accessibility','Increase contrast, animation',"toast('Accessibility comes in the next update')")
       +row('🌐','App language',"English (device's language)",'__v97lang()')
-      +row('❓','Help and feedback','Help Centre, contact us, privacy policy',"toast('Help: message Haroon in chat or WhatsApp 0747899713')")
+      +row('❓','Help and feedback','Help Centre, contact us, privacy policy',"toast('Help: WhatsApp 0748129812 · Instagram @haroonhs.2 · Telegram 0702856538 · IMO 0747899713 · Email uu8897326@gmail.com')")
       +row('👤','Invite a contact','','shareApp()');
     screen.appendChild(box);
   }
@@ -3083,4 +3085,659 @@ window.__shareScreenInCall = () => shareScreenInCall();
 
   function sync(){ header(); catalogueBar(); attachSheet(); unknownCard(); }
   sync(); setInterval(sync,700);
+})();
+
+/* v103 (owner Dec 30, 2026): professional Telegram/WhatsApp-grade chat —
+   beautiful emoji picker, photo preview with caption before sending,
+   polished composer/bubbles. Services page design untouched. */
+(function v103(){
+  const st=document.createElement('style');
+  st.textContent=`
+  .composer{padding:8px 10px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(0,0,0,0),rgba(7,94,84,.10))}
+  .composer .box{border-radius:28px;box-shadow:0 4px 18px rgba(0,0,0,.18);border:1px solid rgba(18,140,126,.25);padding:4px 6px;background:#fff}
+  .composer .iconbtn{font-size:23px;border-radius:50%;width:42px;height:42px;transition:transform .15s,background .15s}
+  .composer .iconbtn:active{transform:scale(.88);background:rgba(18,140,126,.14)}
+  .composer #msginput{font-size:16.5px;padding:10px 4px}
+  .sendbtn{box-shadow:0 6px 16px rgba(18,140,126,.45);transition:transform .15s}
+  .sendbtn:active{transform:scale(.9)}
+  .bubble{border-radius:18px!important;box-shadow:0 2px 7px rgba(0,0,0,.13)}
+  .bubble img{border-radius:14px!important;max-width:min(260px,72vw)!important}
+  #v103-emoji{position:fixed;left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:9998;background:rgba(255,255,255,.97);backdrop-filter:blur(14px);border-radius:22px;box-shadow:0 14px 44px rgba(0,0,0,.30);padding:10px 12px 12px;display:none;max-width:520px;margin:0 auto}
+  #v103-emoji.open{display:block;animation:v103up .22s ease}
+  @keyframes v103up{from{transform:translateY(16px);opacity:0}to{transform:none;opacity:1}}
+  #v103-emoji .cats{display:flex;gap:4px;overflow-x:auto;padding-bottom:8px;border-bottom:1px solid #e6f0ee}
+  #v103-emoji .cats button{border:0;background:#eef6f4;border-radius:999px;padding:7px 12px;font-size:18px;cursor:pointer;flex:none}
+  #v103-emoji .cats button.on{background:#128c7e}
+  #v103-emoji .grid{display:grid;grid-template-columns:repeat(8,1fr);gap:2px;max-height:240px;overflow-y:auto;padding-top:8px}
+  #v103-emoji .grid button{border:0;background:none;font-size:27px;padding:7px 0;border-radius:12px;cursor:pointer}
+  #v103-emoji .grid button:active{background:#dcf2ec;transform:scale(1.18)}
+  #v103-photo{position:fixed;inset:0;z-index:9999;background:linear-gradient(180deg,#0b141a,#12312b);display:none;flex-direction:column;color:#fff}
+  #v103-photo.open{display:flex}
+  #v103-photo .top{display:flex;align-items:center;gap:12px;padding:16px}
+  #v103-photo .top button{border:0;background:rgba(255,255,255,.14);color:#fff;width:42px;height:42px;border-radius:50%;font-size:20px;cursor:pointer}
+  #v103-photo .imgwrap{flex:1;display:flex;align-items:center;justify-content:center;padding:6px 14px;min-height:0}
+  #v103-photo img{max-width:100%;max-height:100%;border-radius:18px;box-shadow:0 18px 50px rgba(0,0,0,.55);object-fit:contain}
+  #v103-photo .caprow{display:flex;gap:10px;align-items:center;padding:14px 14px calc(18px + env(safe-area-inset-bottom))}
+  #v103-photo input{flex:1;border:0;border-radius:999px;padding:15px 18px;font-size:16px;background:rgba(255,255,255,.96);outline:none}
+  #v103-photo .send{border:0;width:56px;height:56px;border-radius:50%;background:#25d366;color:#fff;font-size:24px;box-shadow:0 8px 22px rgba(37,211,102,.5);cursor:pointer;flex:none}
+  #v103-photo .send:active{transform:scale(.9)}`;
+  document.head.appendChild(st);
+  const CATS={
+    '🕘':'', '😀':'😀 😁 😂 🤣 😊 😍 😘 😎 🤩 🥰 😇 🙂 🙃 😉 😌 😴 🤤 😋 😜 🤪 😝 🤑 🤗 🤭 🤫 🤔 🤨 😐 😑 🙄 😬 🤐 😷 🤒 🤕 🥵 🥶 😱 😭 😢 😤 😡 🤯 🥳 😳 🥺',
+    '❤️':'❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 🌹 🌷 🌸 🌺 🌻 🌼 💐 🔥 ✨ ⭐ 🌙 ☀️ 🌈 ⚡ ❄️',
+    '👍':'👍 👎 👌 ✌️ 🤞 🤟 🤘 👏 🙌 🙏 💪 🤝 👋 ✋ 🖐️ ☝️ 👆 👇 👈 👉 ✊ 👊 🫶 💯 ✅ ❌ ⭕ ❓ ❗',
+    '🍔':'🍔 🍕 🍟 🌭 🍿 🧂 🥓 🍳 🧇 🥞 🍞 🥐 🥖 🧀 🥗 🍲 🍜 🍝 🍣 🍦 🍩 🍪 🎂 🍰 🍫 🍬 ☕ 🍵 🥤 🧃 🍎 🍌 🍇 🍓 🍉 🍑 🥭 🍍',
+    '⚽':'⚽ 🏀 🏈 ⚾ 🎾 🏐 🏉 🎱 🏓 🏸 🥅 🏆 🥇 🥈 🥉 🏅 🎖️ 🏏 🏑 ⛳ 🎣 🤿 🥊 🥋 🎽 🛹 🚴 🏇 🏊',
+    '🚗':'🚗 🚕 🚙 🚌 🚎 🏎️ 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🏍️ 🛵 🚲 ✈️ 🚀 🚁 ⛵ 🚢 ⚓ ⛽ 🚦 🗺️ 🏠 🏢 🏥 🏫 🕌 ⛪'};
+  const panel=document.createElement('div'); panel.id='v103-emoji';
+  panel.innerHTML='<div class="cats"></div><div class="grid"></div>';
+  document.body.appendChild(panel);
+  const catsEl=panel.querySelector('.cats'), gridEl=panel.querySelector('.grid');
+  function recent(){ try{return JSON.parse(localStorage.getItem('haroon-emoji-recent')||'[]')}catch(e){return[]} }
+  function show(cat){
+    catsEl.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.c===cat));
+    const list=cat==='🕘'?recent():(CATS[cat]||'').split(' ');
+    gridEl.innerHTML='';
+    (list.length?list:['😀','😂','❤️','🌹','👍','🙏','🔥','✅']).forEach(e=>{
+      const b=document.createElement('button'); b.type='button'; b.textContent=e;
+      b.onclick=()=>{ const inp=document.getElementById('msginput'); if(!inp)return;
+        const s=inp.selectionStart??inp.value.length;
+        inp.value=inp.value.slice(0,s)+e+inp.value.slice(inp.selectionEnd??s);
+        inp.focus(); const pos=s+e.length; try{inp.setSelectionRange(pos,pos)}catch(_){}
+        if(window.composerInput)composerInput();
+        let r=recent().filter(x=>x!==e); r.unshift(e); r=r.slice(0,24);
+        try{localStorage.setItem('haroon-emoji-recent',JSON.stringify(r))}catch(_){} };
+      gridEl.appendChild(b);
+    });
+  }
+  Object.keys(CATS).forEach(c=>{ const b=document.createElement('button'); b.type='button'; b.dataset.c=c; b.textContent=c; b.onclick=()=>show(c); catsEl.appendChild(b); });
+  show('😀');
+  window.insertEmoji=function(){ panel.classList.toggle('open'); if(panel.classList.contains('open'))show(recent().length?'🕘':'😀'); };
+  document.addEventListener('click',e=>{ if(panel.classList.contains('open')&&!panel.contains(e.target)&&!e.target.closest('.composer'))panel.classList.remove('open'); });
+  /* photo preview + caption (Telegram/WhatsApp style) */
+  const ov=document.createElement('div'); ov.id='v103-photo';
+  ov.innerHTML='<div class="top"><button type="button" id="v103-x">✕</button><div style="font-weight:700;font-size:17px">Send photo</div></div>'
+    +'<div class="imgwrap"><img id="v103-img" alt="Photo preview"></div>'
+    +'<div class="caprow"><input id="v103-cap" placeholder="Add a caption…"><button type="button" class="send" id="v103-send">➤</button></div>';
+  document.body.appendChild(ov);
+  let pendingFile=null, pendingUrl='';
+  function closePhoto(){ ov.classList.remove('open'); pendingFile=null; if(pendingUrl)URL.revokeObjectURL(pendingUrl); pendingUrl=''; }
+  ov.querySelector('#v103-x').onclick=closePhoto;
+  ov.querySelector('#v103-send').onclick=async()=>{
+    if(!pendingFile)return; const file=pendingFile, cap=ov.querySelector('#v103-cap').value.trim();
+    closePhoto(); toast('Sending photo…');
+    try{ const url=await uploadOrDataUri(file,'chatPhotos/'+currentChatId+'/'+me.uid+'/'+Date.now()+'-'+file.name.replace(/[^\w.-]/g,'_'));
+      await sendRealMessage(cap,url);
+    }catch(e){ toast('Photo not sent — check your internet and try again'); }
+  };
+  const prevAttach=window.attachAction;
+  window.attachAction=function(kind){
+    if((kind==='Gallery'||kind==='Camera')&&configured&&me&&currentChatId){
+      if(window.closeSheets)closeSheets();
+      const input=document.createElement('input'); input.type='file'; input.accept='image/*';
+      if(kind==='Camera')input.capture='environment';
+      input.onchange=()=>{ const f=input.files&&input.files[0]; if(!f)return;
+        pendingFile=f; pendingUrl=URL.createObjectURL(f);
+        ov.querySelector('#v103-img').src=pendingUrl; ov.querySelector('#v103-cap').value='';
+        ov.classList.add('open'); setTimeout(()=>ov.querySelector('#v103-cap').focus(),250); };
+      input.click(); return;
+    }
+    if(prevAttach)return prevAttach(kind);
+  };
+})();
+
+/* v104 (owner Dec 30, 2026): FULL Telegram-like emoji panel — all
+   categories, search, recent, skin tones, stickers tab; Telegram-grade
+   chat list/bubbles/composer; Video/File attach. Services untouched. */
+(function v104(){
+  const old=document.getElementById('v103-emoji'); if(old) old.remove();
+  const st=document.createElement('style');
+  st.textContent=`
+  #screen-chats{background:#fff !important}
+  #screen-chats .chatrow.real{margin:0 !important;border-radius:0 !important;box-shadow:none !important;border:0 !important;border-bottom:1px solid #f0f0f0 !important;padding:9px 14px !important}
+  #screen-chats .chatrow.real:active{background:#f4f4f5}
+  #screen-chats .chatrow.real .ava{width:54px;height:54px}
+  #chatbg{background:linear-gradient(160deg,#dfe9d5,#cfe3d8 55%,#d8e6f2) !important}
+  .bubble{border-radius:16px !important;box-shadow:0 1px 2px rgba(0,0,0,.14) !important;font-size:16px;line-height:1.35}
+  .bubble.out{background:#effdde !important}
+  .bubble.in{background:#fff !important}
+  .composer{background:transparent !important}
+  .composer .box{background:#fff;border-radius:24px;box-shadow:0 2px 10px rgba(0,0,0,.16);border:0}
+  .sendbtn{background:#3390ec !important;box-shadow:0 4px 14px rgba(51,144,236,.5)}
+  #v104-panel{position:fixed;left:0;right:0;bottom:0;z-index:9998;background:#fff;border-radius:18px 18px 0 0;box-shadow:0 -8px 34px rgba(0,0,0,.28);display:none;flex-direction:column;height:min(56vh,520px);max-width:640px;margin:0 auto;font-family:inherit}
+  #v104-panel.open{display:flex;animation:v104up .22s ease}
+  @keyframes v104up{from{transform:translateY(30px);opacity:.4}to{transform:none;opacity:1}}
+  #v104-panel .grab{width:42px;height:4px;border-radius:99px;background:#d5d5d8;margin:8px auto 2px}
+  #v104-panel .tabs{display:flex;gap:6px;padding:6px 14px 0;align-items:center}
+  #v104-panel .tabs button{border:0;background:none;font-size:15px;font-weight:600;color:#8a8a8e;padding:8px 14px;border-radius:999px;cursor:pointer}
+  #v104-panel .tabs button.on{background:#3390ec;color:#fff}
+  #v104-panel .tones{margin-left:auto;display:flex;gap:2px}
+  #v104-panel .tones button{border:2px solid transparent;background:none;font-size:19px;padding:2px;border-radius:50%;cursor:pointer}
+  #v104-panel .tones button.on{border-color:#3390ec}
+  #v104-search{margin:8px 14px 4px;border:0;background:#f1f1f4;border-radius:12px;padding:11px 14px;font-size:15px;outline:none;width:calc(100% - 28px);box-sizing:border-box}
+  #v104-body{flex:1;overflow-y:auto;padding:4px 10px 8px;-webkit-overflow-scrolling:touch}
+  #v104-body h4{margin:12px 6px 4px;font-size:13px;color:#8a8a8e;font-weight:600}
+  #v104-body .grid{display:grid;grid-template-columns:repeat(8,1fr)}
+  #v104-body .grid button{border:0;background:none;font-size:29px;padding:7px 0;border-radius:12px;cursor:pointer;line-height:1.25}
+  #v104-body .grid button:active{background:#e8f2fd;transform:scale(1.2)}
+  #v104-body .stickers{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 2px}
+  #v104-body .stickers button{border:0;background:#f7f7fa;border-radius:18px;font-size:56px;padding:14px 0;cursor:pointer}
+  #v104-body .stickers button:active{transform:scale(.94);background:#e8f2fd}
+  #v104-cats{display:flex;justify-content:space-between;padding:6px 10px calc(8px + env(safe-area-inset-bottom));border-top:1px solid #eee;background:#fff}
+  #v104-cats button{border:0;background:none;font-size:22px;padding:6px 7px;border-radius:50%;cursor:pointer;opacity:.55;filter:grayscale(.4)}
+  #v104-cats button.on{opacity:1;filter:none;background:#e8f2fd}
+  #v104-none{text-align:center;color:#8a8a8e;padding:34px 0;font-size:15px}`;
+  document.head.appendChild(st);
+  const CATS=[{"icon": "😀", "label": "Smileys & Emotion", "skin": false, "items": [["😀", "grinning face"], ["😁", "grinning face with smiling eyes"], ["😂", "face with tears of joy"], ["😃", "smiling face with open mouth"], ["😄", "smiling face with open mouth and smiling eyes"], ["😅", "smiling face with open mouth and cold sweat"], ["😆", "smiling face with open mouth and tightly-closed eyes"], ["😇", "smiling face with halo"], ["😈", "smiling face with horns"], ["😉", "winking face"], ["😊", "smiling face with smiling eyes"], ["😋", "face savouring delicious food"], ["😌", "relieved face"], ["😍", "smiling face with heart-shaped eyes"], ["😎", "smiling face with sunglasses"], ["😏", "smirking face"], ["😐", "neutral face"], ["😑", "expressionless face"], ["😒", "unamused face"], ["😓", "face with cold sweat"], ["😔", "pensive face"], ["😕", "confused face"], ["😖", "confounded face"], ["😗", "kissing face"], ["😘", "face throwing a kiss"], ["😙", "kissing face with smiling eyes"], ["😚", "kissing face with closed eyes"], ["😛", "face with stuck-out tongue"], ["😜", "face with stuck-out tongue and winking eye"], ["😝", "face with stuck-out tongue and tightly-closed eyes"], ["😞", "disappointed face"], ["😟", "worried face"], ["😠", "angry face"], ["😡", "pouting face"], ["😢", "crying face"], ["😣", "persevering face"], ["😤", "face with look of triumph"], ["😥", "disappointed but relieved face"], ["😦", "frowning face with open mouth"], ["😧", "anguished face"], ["😨", "fearful face"], ["😩", "weary face"], ["😪", "sleepy face"], ["😫", "tired face"], ["😬", "grimacing face"], ["😭", "loudly crying face"], ["😮", "face with open mouth"], ["😯", "hushed face"], ["😰", "face with open mouth and cold sweat"], ["😱", "face screaming in fear"], ["😲", "astonished face"], ["😳", "flushed face"], ["😴", "sleeping face"], ["😵", "dizzy face"], ["😶", "face without mouth"], ["😷", "face with medical mask"], ["😸", "grinning cat face with smiling eyes"], ["😹", "cat face with tears of joy"], ["😺", "smiling cat face with open mouth"], ["😻", "smiling cat face with heart-shaped eyes"], ["😼", "cat face with wry smile"], ["😽", "kissing cat face with closed eyes"], ["😾", "pouting cat face"], ["😿", "crying cat face"], ["🙀", "weary cat face"], ["🙁", "slightly frowning face"], ["🙂", "slightly smiling face"], ["🙃", "upside-down face"], ["🙄", "face with rolling eyes"], ["🙅", "face with no good gesture"], ["🙆", "face with ok gesture"], ["🙇", "person bowing deeply"], ["🙈", "see-no-evil monkey"], ["🙉", "hear-no-evil monkey"], ["🙊", "speak-no-evil monkey"], ["🙋", "happy person raising one hand"], ["🙌", "person raising both hands in celebration"], ["🙍", "person frowning"], ["🙎", "person with pouting face"], ["🙏", "person with folded hands"], ["☺️", "white smiling face"], ["🫠", "melting face"], ["🥲", "smiling face with tear"], ["🥰", "smiling face with smiling eyes and three hearts"], ["🤩", "grinning face with star eyes"], ["🥳", "face with party horn and party hat"], ["🥺", "face with pleading eyes"], ["🥹", "face holding back tears"], ["🫡", "saluting face"], ["🤔", "thinking face"], ["🤨", "face with one eyebrow raised"], ["🤥", "lying face"], ["🫥", "dotted line face"], ["😶‍🌫️", "face without mouth"], ["😮‍💨", "face with open mouth"], ["🤯", "shocked face with exploding head"], ["🥴", "face with uneven eyes and wavy mouth"], ["🥵", "overheated face"], ["🥶", "freezing face"], ["🤢", "nauseated face"], ["🤮", "face with open mouth vomiting"], ["🤧", "sneezing face"], ["🤒", "face with thermometer"], ["🤕", "face with head-bandage"], ["🤑", "money-mouth face"], ["🤠", "face with cowboy hat"], ["👿", "imp"], ["👹", "japanese ogre"], ["👺", "japanese goblin"], ["💀", "skull"], ["☠️", "skull and crossbones"], ["👻", "ghost"], ["👽", "extraterrestrial alien"], ["👾", "alien monster"], ["🤖", "robot face"], ["🎃", "jack-o-lantern"], ["🫶", "heart hands"], ["🤲", "palms up together"], ["💘", "heart with arrow"], ["💝", "heart with ribbon"], ["💖", "sparkling heart"], ["💗", "growing heart"], ["💓", "beating heart"], ["💞", "revolving hearts"], ["💕", "two hearts"], ["💟", "heart decoration"], ["❣️", "heavy heart exclamation mark ornament"], ["💔", "broken heart"], ["❤️‍🔥", "heavy black heart"], ["❤️‍🩹", "heavy black heart"], ["❤️", "heavy black heart"], ["🧡", "orange heart"], ["💛", "yellow heart"], ["💚", "green heart"], ["💙", "blue heart"], ["💜", "purple heart"], ["🤎", "brown heart"], ["🖤", "black heart"], ["🤍", "white heart"], ["💯", "hundred points symbol"], ["💢", "anger symbol"], ["💥", "collision symbol"], ["💫", "dizzy symbol"], ["💦", "splashing sweat symbol"], ["💨", "dash symbol"], ["🕳️", "hole"], ["💬", "speech balloon"], ["👁️‍🗨️", "eye"], ["🗨️", "left speech bubble"], ["🗯️", "right anger bubble"], ["💭", "thought balloon"], ["💤", "sleeping symbol"]]}, {"icon": "🧑", "label": "People & Body", "skin": true, "items": [["👋", "waving hand sign"], ["🤚", "raised back of hand"], ["🖐️", "raised hand with fingers splayed"], ["✋", "raised hand"], ["🖖", "raised hand with part between middle and ring fingers"], ["🫱", "rightwards hand"], ["🫲", "leftwards hand"], ["🫳", "palm down hand"], ["🫴", "palm up hand"], ["👌", "ok hand sign"], ["🤌", "pinched fingers"], ["🤏", "pinching hand"], ["✌️", "victory hand"], ["🤞", "hand with index and middle fingers crossed"], ["🫰", "hand with index finger and thumb crossed"], ["🤟", "i love you hand sign"], ["🤘", "sign of the horns"], ["🤙", "call me hand"], ["👈", "white left pointing backhand index"], ["👉", "white right pointing backhand index"], ["👆", "white up pointing backhand index"], ["🖕", "reversed hand with middle finger extended"], ["👇", "white down pointing backhand index"], ["☝️", "white up pointing index"], ["🫵", "index pointing at the viewer"], ["👍", "thumbs up sign"], ["👎", "thumbs down sign"], ["✊", "raised fist"], ["👊", "fisted hand sign"], ["🤛", "left-facing fist"], ["🤜", "right-facing fist"], ["👏", "clapping hands sign"], ["🙌", "person raising both hands in celebration"], ["🫶", "heart hands"], ["👐", "open hands sign"], ["🤲", "palms up together"], ["🤝", "handshake"], ["🙏", "person with folded hands"], ["✍️", "writing hand"], ["💅", "nail polish"], ["🤳", "selfie"], ["💪", "flexed biceps"], ["🦾", "mechanical arm"], ["🦿", "mechanical leg"], ["🦵", "leg"], ["🦶", "foot"], ["👂", "ear"], ["🦻", "ear with hearing aid"], ["👃", "nose"], ["🧠", "brain"], ["🫀", "anatomical heart"], ["🫁", "lungs"], ["🦷", "tooth"], ["🦴", "bone"], ["👀", "eyes"], ["👁️", "eye"], ["👅", "tongue"], ["👄", "mouth"], ["🫦", "biting lip"], ["👶", "baby"], ["🧒", "child"], ["👦", "boy"], ["👧", "girl"], ["🧑", "adult"], ["👱", "person with blond hair"], ["👨", "man"], ["🧔", "bearded person"], ["👨‍🦰", "man"], ["👨‍🦱", "man"], ["👨‍🦳", "man"], ["👨‍🦲", "man"], ["👩", "woman"], ["👩‍🦰", "woman"], ["🧑‍🦰", "adult"], ["👩‍🦱", "woman"], ["🧑‍🦱", "adult"], ["👩‍🦳", "woman"], ["🧑‍🦳", "adult"], ["👩‍🦲", "woman"], ["🧑‍🦲", "adult"], ["👱‍♀️", "person with blond hair"], ["👱‍♂️", "person with blond hair"], ["🧓", "older adult"], ["👴", "older man"], ["👵", "older woman"], ["🙍", "person frowning"], ["🙍‍♂️", "person frowning"], ["🙍‍♀️", "person frowning"], ["🙎", "person with pouting face"], ["🙎‍♂️", "person with pouting face"], ["🙎‍♀️", "person with pouting face"], ["🙅", "face with no good gesture"], ["🙅‍♂️", "face with no good gesture"], ["🙅‍♀️", "face with no good gesture"], ["🙆", "face with ok gesture"], ["🙆‍♂️", "face with ok gesture"], ["🙆‍♀️", "face with ok gesture"], ["💁", "information desk person"], ["💁‍♂️", "information desk person"], ["💁‍♀️", "information desk person"], ["🙋", "happy person raising one hand"], ["🙋‍♂️", "happy person raising one hand"], ["🙋‍♀️", "happy person raising one hand"], ["🧏", "deaf person"], ["🧏‍♂️", "deaf person"], ["🧏‍♀️", "deaf person"], ["🙇", "person bowing deeply"], ["🙇‍♂️", "person bowing deeply"], ["🙇‍♀️", "person bowing deeply"], ["🤦", "face palm"], ["🤦‍♂️", "face palm"], ["🤦‍♀️", "face palm"], ["🤷", "shrug"], ["🤷‍♂️", "shrug"], ["🤷‍♀️", "shrug"], ["🧑‍⚕️", "adult"], ["👨‍⚕️", "man"], ["👩‍⚕️", "woman"], ["🧑‍🎓", "adult"], ["👨‍🎓", "man"], ["👩‍🎓", "woman"], ["🧑‍🏫", "adult"], ["👨‍🏫", "man"], ["👩‍🏫", "woman"], ["🧑‍⚖️", "adult"], ["👨‍⚖️", "man"], ["👩‍⚖️", "woman"], ["🧑‍🌾", "adult"], ["👨‍🌾", "man"], ["👩‍🌾", "woman"], ["🧑‍🍳", "adult"], ["👨‍🍳", "man"], ["👩‍🍳", "woman"], ["🧑‍🔧", "adult"], ["👨‍🔧", "man"], ["👩‍🔧", "woman"], ["🧑‍🏭", "adult"], ["👨‍🏭", "man"], ["👩‍🏭", "woman"], ["🧑‍💼", "adult"], ["👨‍💼", "man"], ["👩‍💼", "woman"], ["🧑‍🔬", "adult"], ["👨‍🔬", "man"], ["👩‍🔬", "woman"], ["🧑‍💻", "adult"], ["👨‍💻", "man"], ["👩‍💻", "woman"], ["🧑‍🎤", "adult"], ["👨‍🎤", "man"], ["👩‍🎤", "woman"], ["🧑‍🎨", "adult"], ["👨‍🎨", "man"], ["👩‍🎨", "woman"], ["🧑‍✈️", "adult"], ["👨‍✈️", "man"], ["👩‍✈️", "woman"], ["🧑‍🚀", "adult"], ["👨‍🚀", "man"], ["👩‍🚀", "woman"], ["🧑‍🚒", "adult"], ["👨‍🚒", "man"], ["👩‍🚒", "woman"], ["👮", "police officer"], ["👮‍♂️", "police officer"], ["👮‍♀️", "police officer"], ["🕵️", "sleuth or spy"], ["🕵️‍♂️", "sleuth or spy"], ["🕵️‍♀️", "sleuth or spy"], ["💂", "guardsman"], ["💂‍♂️", "guardsman"], ["💂‍♀️", "guardsman"], ["🥷", "ninja"], ["👷", "construction worker"], ["👷‍♂️", "construction worker"], ["👷‍♀️", "construction worker"], ["🫅", "person with crown"], ["🤴", "prince"], ["👸", "princess"], ["👳", "man with turban"], ["👳‍♂️", "man with turban"], ["👳‍♀️", "man with turban"], ["👲", "man with gua pi mao"], ["🧕", "person with headscarf"], ["🤵", "man in tuxedo"], ["🤵‍♂️", "man in tuxedo"], ["🤵‍♀️", "man in tuxedo"], ["👰", "bride with veil"], ["👰‍♂️", "bride with veil"], ["👰‍♀️", "bride with veil"], ["🤰", "pregnant woman"], ["🫃", "pregnant man"], ["🫄", "pregnant person"], ["🤱", "breast-feeding"], ["👩‍🍼", "woman"], ["👨‍🍼", "man"], ["🧑‍🍼", "adult"], ["👼", "baby angel"], ["🎅", "father christmas"], ["🤶", "mother christmas"], ["🧑‍🎄", "adult"], ["🦸", "superhero"], ["🦸‍♂️", "superhero"], ["🦸‍♀️", "superhero"], ["🦹", "supervillain"], ["🦹‍♂️", "supervillain"], ["🦹‍♀️", "supervillain"], ["🧙", "mage"], ["🧙‍♂️", "mage"], ["🧙‍♀️", "mage"], ["🧚", "fairy"], ["🧚‍♂️", "fairy"], ["🧚‍♀️", "fairy"], ["🧛", "vampire"], ["🧛‍♂️", "vampire"], ["🧛‍♀️", "vampire"], ["🧜", "merperson"], ["🧜‍♂️", "merperson"], ["🧜‍♀️", "merperson"], ["🧝", "elf"], ["🧝‍♂️", "elf"], ["🧝‍♀️", "elf"], ["🧞", "genie"], ["🧞‍♂️", "genie"], ["🧞‍♀️", "genie"], ["🧟", "zombie"], ["🧟‍♂️", "zombie"], ["🧟‍♀️", "zombie"], ["🧌", "troll"], ["💆", "face massage"], ["💆‍♂️", "face massage"], ["💆‍♀️", "face massage"], ["💇", "haircut"], ["💇‍♂️", "haircut"], ["💇‍♀️", "haircut"], ["🚶", "pedestrian"], ["🚶‍♂️", "pedestrian"], ["🚶‍♀️", "pedestrian"], ["🧍", "standing person"], ["🧍‍♂️", "standing person"], ["🧍‍♀️", "standing person"], ["🧎", "kneeling person"], ["🧎‍♂️", "kneeling person"], ["🧎‍♀️", "kneeling person"], ["🏃", "runner"], ["🏃‍♂️", "runner"], ["🏃‍♀️", "runner"], ["💃", "dancer"], ["🕺", "man dancing"], ["🕴️", "man in business suit levitating"], ["👯", "woman with bunny ears"], ["👯‍♂️", "woman with bunny ears"], ["👯‍♀️", "woman with bunny ears"], ["🧖", "person in steamy room"], ["🧖‍♂️", "person in steamy room"], ["🧖‍♀️", "person in steamy room"], ["🧗", "person climbing"], ["🧗‍♂️", "person climbing"], ["🧗‍♀️", "person climbing"], ["🤺", "fencer"], ["🏇", "horse racing"], ["⛷️", "skier"], ["🏂", "snowboarder"], ["🏌️", "golfer"], ["🏌️‍♂️", "golfer"], ["🏌️‍♀️", "golfer"], ["🏄", "surfer"], ["🏄‍♂️", "surfer"], ["🏄‍♀️", "surfer"], ["🚣", "rowboat"], ["🚣‍♂️", "rowboat"], ["🚣‍♀️", "rowboat"], ["🏊", "swimmer"], ["🏊‍♂️", "swimmer"], ["🏊‍♀️", "swimmer"], ["⛹️", "person with ball"], ["⛹️‍♂️", "person with ball"], ["⛹️‍♀️", "person with ball"], ["🏋️", "weight lifter"], ["🏋️‍♂️", "weight lifter"], ["🏋️‍♀️", "weight lifter"], ["🚴", "bicyclist"], ["🚴‍♂️", "bicyclist"], ["🚴‍♀️", "bicyclist"], ["🚵", "mountain bicyclist"], ["🚵‍♂️", "mountain bicyclist"], ["🚵‍♀️", "mountain bicyclist"], ["🤸", "person doing cartwheel"], ["🤸‍♂️", "person doing cartwheel"], ["🤸‍♀️", "person doing cartwheel"], ["🤼", "wrestlers"], ["🤼‍♂️", "wrestlers"], ["🤼‍♀️", "wrestlers"], ["🤽", "water polo"], ["🤽‍♂️", "water polo"], ["🤽‍♀️", "water polo"], ["🤾", "handball"], ["🤾‍♂️", "handball"], ["🤾‍♀️", "handball"], ["🤹", "juggling"], ["🤹‍♂️", "juggling"], ["🤹‍♀️", "juggling"], ["🧘", "person in lotus position"], ["🧘‍♂️", "person in lotus position"], ["🧘‍♀️", "person in lotus position"], ["🛀", "bath"], ["🛌", "sleeping accommodation"], ["👭", "two women holding hands"], ["👫", "man and woman holding hands"], ["👬", "two men holding hands"], ["💏", "kiss"], ["💑", "couple with heart"], ["👪", "family"], ["🗣️", "speaking head in silhouette"], ["👤", "bust in silhouette"], ["👥", "busts in silhouette"], ["🫂", "people hugging"], ["👣", "footprints"]]}, {"icon": "🐶", "label": "Animals & Nature", "skin": false, "items": [["🐀", "rat"], ["🐁", "mouse"], ["🐂", "ox"], ["🐃", "water buffalo"], ["🐄", "cow"], ["🐅", "tiger"], ["🐆", "leopard"], ["🐇", "rabbit"], ["🐈", "cat"], ["🐉", "dragon"], ["🐊", "crocodile"], ["🐋", "whale"], ["🐌", "snail"], ["🐍", "snake"], ["🐎", "horse"], ["🐏", "ram"], ["🐐", "goat"], ["🐑", "sheep"], ["🐒", "monkey"], ["🐓", "rooster"], ["🐔", "chicken"], ["🐕", "dog"], ["🐖", "pig"], ["🐗", "boar"], ["🐘", "elephant"], ["🐙", "octopus"], ["🐚", "spiral shell"], ["🐛", "bug"], ["🐜", "ant"], ["🐝", "honeybee"], ["🐞", "lady beetle"], ["🐟", "fish"], ["🐠", "tropical fish"], ["🐡", "blowfish"], ["🐢", "turtle"], ["🐣", "hatching chick"], ["🐤", "baby chick"], ["🐥", "front-facing baby chick"], ["🐦", "bird"], ["🐧", "penguin"], ["🐨", "koala"], ["🐩", "poodle"], ["🐪", "dromedary camel"], ["🐫", "bactrian camel"], ["🐬", "dolphin"], ["🐭", "mouse face"], ["🐮", "cow face"], ["🐯", "tiger face"], ["🐰", "rabbit face"], ["🐱", "cat face"], ["🐲", "dragon face"], ["🐳", "spouting whale"], ["🐴", "horse face"], ["🐵", "monkey face"], ["🐶", "dog face"], ["🐷", "pig face"], ["🐸", "frog face"], ["🐹", "hamster face"], ["🐺", "wolf face"], ["🐻", "bear face"], ["🐼", "panda face"], ["🐽", "pig nose"], ["🐾", "paw prints"], ["🐿", "chipmunk"], ["🦍", "gorilla"], ["🦧", "orangutan"], ["🦮", "guide dog"], ["🐕‍🦺", "dog"], ["🐈‍⬛", "cat"], ["🦄", "unicorn face"], ["🦓", "zebra face"], ["🦌", "deer"], ["🦬", "bison"], ["🦙", "llama"], ["🦒", "giraffe face"], ["🦣", "mammoth"], ["🦏", "rhinoceros"], ["🦛", "hippopotamus"], ["🐿️", "chipmunk"], ["🦫", "beaver"], ["🦔", "hedgehog"], ["🦇", "bat"], ["🐻‍❄️", "bear face"], ["🦥", "sloth"], ["🦦", "otter"], ["🦨", "skunk"], ["🦘", "kangaroo"], ["🦡", "badger"], ["🦃", "turkey"], ["🕊️", "dove of peace"], ["🦅", "eagle"], ["🦆", "duck"], ["🦢", "swan"], ["🦉", "owl"], ["🦤", "dodo"], ["🪶", "feather"], ["🦩", "flamingo"], ["🦚", "peacock"], ["🦜", "parrot"], ["🦎", "lizard"], ["🦕", "sauropod"], ["🦖", "t-rex"], ["🦭", "seal"], ["🦈", "shark"], ["🪸", "coral"], ["🪼", "jellyfish"], ["🦀", "crab"], ["🦞", "lobster"], ["🦐", "shrimp"], ["🦑", "squid"], ["🦪", "oyster"], ["🦋", "butterfly"], ["🪲", "beetle"], ["🦗", "cricket"], ["🪳", "cockroach"], ["🕷️", "spider"], ["🕸️", "spider web"], ["🦂", "scorpion"], ["🦟", "mosquito"], ["🪰", "fly"], ["🪱", "worm"], ["🦠", "microbe"], ["💐", "bouquet"], ["🌸", "cherry blossom"], ["💮", "white flower"], ["🪷", "lotus"], ["🏵️", "rosette"], ["🌹", "rose"], ["🥀", "wilted flower"], ["🌺", "hibiscus"], ["🌻", "sunflower"], ["🌼", "blossom"], ["🌷", "tulip"], ["🌱", "seedling"], ["🪴", "potted plant"], ["🌲", "evergreen tree"], ["🌳", "deciduous tree"], ["🌴", "palm tree"], ["🌵", "cactus"], ["🌾", "ear of rice"], ["🌿", "herb"], ["☘️", "shamrock"], ["🍀", "four leaf clover"], ["🍁", "maple leaf"], ["🍂", "fallen leaf"], ["🍃", "leaf fluttering in wind"], ["🪹", "empty nest"], ["🪺", "nest with eggs"], ["🍄", "mushroom"], ["🪨", "rock"], ["🪵", "wood"]]}, {"icon": "🍔", "label": "Food & Drink", "skin": false, "items": [["🍇", "grapes"], ["🍈", "melon"], ["🍉", "watermelon"], ["🍊", "tangerine"], ["🍋", "lemon"], ["🍌", "banana"], ["🍍", "pineapple"], ["🥭", "mango"], ["🍎", "red apple"], ["🍏", "green apple"], ["🍐", "pear"], ["🍑", "peach"], ["🍒", "cherries"], ["🍓", "strawberry"], ["🫐", "blueberries"], ["🥝", "kiwifruit"], ["🍅", "tomato"], ["🫒", "olive"], ["🥥", "coconut"], ["🥑", "avocado"], ["🍆", "aubergine"], ["🥔", "potato"], ["🥕", "carrot"], ["🌽", "ear of maize"], ["🌶️", "hot pepper"], ["🫑", "bell pepper"], ["🥒", "cucumber"], ["🥬", "leafy green"], ["🥦", "broccoli"], ["🧄", "garlic"], ["🧅", "onion"], ["🥜", "peanuts"], ["🫘", "beans"], ["🌰", "chestnut"], ["🫚", "ginger root"], ["🫛", "pea pod"], ["🍞", "bread"], ["🥐", "croissant"], ["🥖", "baguette bread"], ["🫓", "flatbread"], ["🥨", "pretzel"], ["🥯", "bagel"], ["🥞", "pancakes"], ["🧇", "waffle"], ["🧀", "cheese wedge"], ["🍖", "meat on bone"], ["🍗", "poultry leg"], ["🥩", "cut of meat"], ["🥓", "bacon"], ["🍔", "hamburger"], ["🍟", "french fries"], ["🍕", "slice of pizza"], ["🌭", "hot dog"], ["🥪", "sandwich"], ["🌮", "taco"], ["🌯", "burrito"], ["🫔", "tamale"], ["🥙", "stuffed flatbread"], ["🧆", "falafel"], ["🥚", "egg"], ["🍳", "cooking"], ["🥘", "shallow pan of food"], ["🍲", "pot of food"], ["🫕", "fondue"], ["🥣", "bowl with spoon"], ["🥗", "green salad"], ["🍿", "popcorn"], ["🧈", "butter"], ["🧂", "salt shaker"], ["🥫", "canned food"], ["🍱", "bento box"], ["🍘", "rice cracker"], ["🍙", "rice ball"], ["🍚", "cooked rice"], ["🍛", "curry and rice"], ["🍜", "steaming bowl"], ["🍝", "spaghetti"], ["🍠", "roasted sweet potato"], ["🍢", "oden"], ["🍣", "sushi"], ["🍤", "fried shrimp"], ["🍥", "fish cake with swirl design"], ["🥮", "moon cake"], ["🍡", "dango"], ["🥟", "dumpling"], ["🥠", "fortune cookie"], ["🥡", "takeout box"], ["🦀", "crab"], ["🦞", "lobster"], ["🦐", "shrimp"], ["🦑", "squid"], ["🦪", "oyster"], ["🍦", "soft ice cream"], ["🍧", "shaved ice"], ["🍨", "ice cream"], ["🍩", "doughnut"], ["🍪", "cookie"], ["🎂", "birthday cake"], ["🍰", "shortcake"], ["🧁", "cupcake"], ["🥧", "pie"], ["🍫", "chocolate bar"], ["🍬", "candy"], ["🍭", "lollipop"], ["🍮", "custard"], ["🍯", "honey pot"], ["🍼", "baby bottle"], ["🥛", "glass of milk"], ["☕", "hot beverage"], ["🫖", "teapot"], ["🍵", "teacup without handle"], ["🍶", "sake bottle and cup"], ["🍾", "bottle with popping cork"], ["🍷", "wine glass"], ["🍸", "cocktail glass"], ["🍹", "tropical drink"], ["🍺", "beer mug"], ["🍻", "clinking beer mugs"], ["🥂", "clinking glasses"], ["🥃", "tumbler glass"], ["🫗", "pouring liquid"], ["🥤", "cup with straw"], ["🧋", "bubble tea"], ["🧃", "beverage box"], ["🧉", "mate drink"], ["🧊", "ice cube"], ["🥢", "chopsticks"], ["🍽️", "fork and knife with plate"], ["🍴", "fork and knife"], ["🥄", "spoon"], ["🔪", "hocho"], ["🫙", "jar"], ["🏺", "amphora"]]}, {"icon": "✈️", "label": "Travel & Places", "skin": false, "items": [["🌍", "earth globe europe-africa"], ["🌎", "earth globe americas"], ["🌏", "earth globe asia-australia"], ["🌐", "globe with meridians"], ["🗺️", "world map"], ["🗾", "silhouette of japan"], ["🧭", "compass"], ["🏔️", "snow capped mountain"], ["⛰️", "mountain"], ["🌋", "volcano"], ["🗻", "mount fuji"], ["🏕️", "camping"], ["🏖️", "beach with umbrella"], ["🏜️", "desert"], ["🏝️", "desert island"], ["🏞️", "national park"], ["🏟️", "stadium"], ["🏛️", "classical building"], ["🏗️", "building construction"], ["🧱", "brick"], ["🪨", "rock"], ["🪵", "wood"], ["🛖", "hut"], ["🏘️", "house buildings"], ["🏚️", "derelict house building"], ["🏠", "house building"], ["🏡", "house with garden"], ["🏢", "office building"], ["🏣", "japanese post office"], ["🏤", "european post office"], ["🏥", "hospital"], ["🏦", "bank"], ["🏨", "hotel"], ["🏩", "love hotel"], ["🏪", "convenience store"], ["🏫", "school"], ["🏬", "department store"], ["🏭", "factory"], ["🏯", "japanese castle"], ["🏰", "european castle"], ["💒", "wedding"], ["🗼", "tokyo tower"], ["🗽", "statue of liberty"], ["⛪", "church"], ["🕌", "mosque"], ["🛕", "hindu temple"], ["🕍", "synagogue"], ["⛩️", "shinto shrine"], ["🕋", "kaaba"], ["⛲", "fountain"], ["⛺", "tent"], ["🌁", "foggy"], ["🌃", "night with stars"], ["🏙️", "cityscape"], ["🌄", "sunrise over mountains"], ["🌅", "sunrise"], ["🌆", "cityscape at dusk"], ["🌇", "sunset over buildings"], ["🌉", "bridge at night"], ["♨️", "hot springs"], ["🎠", "carousel horse"], ["🛝", "playground slide"], ["🎡", "ferris wheel"], ["🎢", "roller coaster"], ["💈", "barber pole"], ["🎪", "circus tent"], ["🚂", "steam locomotive"], ["🚃", "railway car"], ["🚄", "high-speed train"], ["🚅", "high-speed train with bullet nose"], ["🚆", "train"], ["🚇", "metro"], ["🚈", "light rail"], ["🚉", "station"], ["🚊", "tram"], ["🚝", "monorail"], ["🚞", "mountain railway"], ["🚋", "tram car"], ["🚌", "bus"], ["🚍", "oncoming bus"], ["🚎", "trolleybus"], ["🚐", "minibus"], ["🚑", "ambulance"], ["🚒", "fire engine"], ["🚓", "police car"], ["🚔", "oncoming police car"], ["🚕", "taxi"], ["🚖", "oncoming taxi"], ["🚗", "automobile"], ["🚘", "oncoming automobile"], ["🚙", "recreational vehicle"], ["🛻", "pickup truck"], ["🚚", "delivery truck"], ["🚛", "articulated lorry"], ["🚜", "tractor"], ["🏎️", "racing car"], ["🏍️", "racing motorcycle"], ["🛵", "motor scooter"], ["🦽", "manual wheelchair"], ["🦼", "motorized wheelchair"], ["🛺", "auto rickshaw"], ["🚲", "bicycle"], ["🛴", "scooter"], ["🛹", "skateboard"], ["🛼", "roller skate"], ["🚏", "bus stop"], ["🛣️", "motorway"], ["🛤️", "railway track"], ["🛢️", "oil drum"], ["⛽", "fuel pump"], ["🛞", "wheel"], ["🚨", "police cars revolving light"], ["🚥", "horizontal traffic light"], ["🚦", "vertical traffic light"], ["🛑", "octagonal sign"], ["🚧", "construction sign"], ["⚓", "anchor"], ["🛟", "ring buoy"], ["⛵", "sailboat"], ["🛶", "canoe"], ["🚤", "speedboat"], ["🛳️", "passenger ship"], ["⛴️", "ferry"], ["🛥️", "motor boat"], ["🚢", "ship"], ["✈️", "airplane"], ["🛩️", "small airplane"], ["🛫", "airplane departure"], ["🛬", "airplane arriving"], ["🪂", "parachute"], ["💺", "seat"], ["🚁", "helicopter"], ["🚟", "suspension railway"], ["🚠", "mountain cableway"], ["🚡", "aerial tramway"], ["🛰️", "satellite"], ["🚀", "rocket"], ["🛸", "flying saucer"], ["🛎️", "bellhop bell"], ["🧳", "luggage"], ["⌛", "hourglass"], ["⏳", "hourglass with flowing sand"], ["⌚", "watch"], ["⏰", "alarm clock"], ["⏱️", "stopwatch"], ["⏲️", "timer clock"], ["🕰️", "mantelpiece clock"], ["🕛", "clock face twelve oclock"], ["🕧", "clock face twelve-thirty"], ["🕐", "clock face one oclock"], ["🕜", "clock face one-thirty"], ["🕑", "clock face two oclock"], ["🕝", "clock face two-thirty"], ["🕒", "clock face three oclock"], ["🕞", "clock face three-thirty"], ["🕓", "clock face four oclock"], ["🕟", "clock face four-thirty"], ["🕔", "clock face five oclock"], ["🕠", "clock face five-thirty"], ["🕕", "clock face six oclock"], ["🕡", "clock face six-thirty"], ["🕖", "clock face seven oclock"], ["🕢", "clock face seven-thirty"], ["🕗", "clock face eight oclock"], ["🕣", "clock face eight-thirty"], ["🕘", "clock face nine oclock"], ["🕤", "clock face nine-thirty"], ["🕙", "clock face ten oclock"], ["🕥", "clock face ten-thirty"], ["🕚", "clock face eleven oclock"], ["🕦", "clock face eleven-thirty"], ["🌑", "new moon symbol"], ["🌒", "waxing crescent moon symbol"], ["🌓", "first quarter moon symbol"], ["🌔", "waxing gibbous moon symbol"], ["🌕", "full moon symbol"], ["🌖", "waning gibbous moon symbol"], ["🌗", "last quarter moon symbol"], ["🌘", "waning crescent moon symbol"], ["🌙", "crescent moon"], ["🌚", "new moon with face"], ["🌛", "first quarter moon with face"], ["🌜", "last quarter moon with face"], ["🌡️", "thermometer"], ["☀️", "black sun with rays"], ["🌝", "full moon with face"], ["🌞", "sun with face"], ["🪐", "ringed planet"], ["⭐", "white medium star"], ["🌟", "glowing star"], ["🌠", "shooting star"], ["🌌", "milky way"], ["☁️", "cloud"], ["⛅", "sun behind cloud"], ["⛈️", "thunder cloud and rain"], ["🌤️", "white sun with small cloud"], ["🌥️", "white sun behind cloud"], ["🌦️", "white sun behind cloud with rain"], ["🌧️", "cloud with rain"], ["🌨️", "cloud with snow"], ["🌩️", "cloud with lightning"], ["🌪️", "cloud with tornado"], ["🌫️", "fog"], ["🌬️", "wind blowing face"], ["🌀", "cyclone"], ["🌈", "rainbow"], ["🌂", "closed umbrella"], ["☂️", "umbrella"], ["☔", "umbrella with rain drops"], ["⛱️", "umbrella on ground"], ["⚡", "high voltage sign"], ["❄️", "snowflake"], ["☃️", "snowman"], ["⛄", "snowman without snow"], ["☄️", "comet"], ["🔥", "fire"], ["💧", "droplet"], ["🌊", "water wave"]]}, {"icon": "⚽", "label": "Activities", "skin": false, "items": [["⚽", "soccer ball"], ["⚾", "baseball"], ["🥎", "softball"], ["🏀", "basketball and hoop"], ["🏐", "volleyball"], ["🏈", "american football"], ["🏉", "rugby football"], ["🎾", "tennis racquet and ball"], ["🥏", "flying disc"], ["🎳", "bowling"], ["🏏", "cricket bat and ball"], ["🏑", "field hockey stick and ball"], ["🏒", "ice hockey stick and puck"], ["🥍", "lacrosse stick and ball"], ["🏓", "table tennis paddle and ball"], ["🏸", "badminton racquet and shuttlecock"], ["🥊", "boxing glove"], ["🥋", "martial arts uniform"], ["🥅", "goal net"], ["⛳", "flag in hole"], ["⛸️", "ice skate"], ["🎣", "fishing pole and fish"], ["🤿", "diving mask"], ["🎽", "running shirt with sash"], ["🎿", "ski and ski boot"], ["🛷", "sled"], ["🥌", "curling stone"], ["🎯", "direct hit"], ["🪀", "yo-yo"], ["🪁", "kite"], ["🔫", "pistol"], ["🎱", "billiards"], ["🔮", "crystal ball"], ["🪄", "magic wand"], ["🎮", "video game"], ["🕹️", "joystick"], ["🎰", "slot machine"], ["🎲", "game die"], ["🧩", "jigsaw puzzle piece"], ["🧸", "teddy bear"], ["🪅", "pinata"], ["🪩", "mirror ball"], ["🪆", "nesting dolls"], ["♠️", "black spade suit"], ["♥️", "black heart suit"], ["♦️", "black diamond suit"], ["♣️", "black club suit"], ["♟️", "black chess pawn"], ["🃏", "playing card black joker"], ["🀄", "mahjong tile red dragon"], ["🎴", "flower playing cards"], ["🎭", "performing arts"], ["🖼️", "frame with picture"], ["🎨", "artist palette"], ["🧵", "spool of thread"], ["🪡", "sewing needle"], ["🧶", "ball of yarn"], ["🪢", "knot"], ["🎼", "musical score"], ["🎵", "musical note"], ["🎶", "multiple musical notes"], ["🎙️", "studio microphone"], ["🎚️", "level slider"], ["🎛️", "control knobs"], ["🎤", "microphone"], ["🎧", "headphone"], ["📻", "radio"], ["🎷", "saxophone"], ["🪗", "accordion"], ["🎸", "guitar"], ["🎹", "musical keyboard"], ["🎺", "trumpet"], ["🎻", "violin"], ["🪕", "banjo"], ["🥁", "drum with drumsticks"], ["🪘", "long drum"], ["🪇", "maracas"], ["🪈", "flute"], ["🎬", "clapper board"], ["🎟️", "admission tickets"], ["🎫", "ticket"], ["🎖️", "military medal"], ["🏆", "trophy"], ["🏅", "sports medal"], ["🥇", "first place medal"], ["🥈", "second place medal"], ["🥉", "third place medal"]]}, {"icon": "💡", "label": "Objects", "skin": false, "items": [["👓", "eyeglasses"], ["🕶️", "dark sunglasses"], ["🥽", "goggles"], ["🥼", "lab coat"], ["🦺", "safety vest"], ["👔", "necktie"], ["👕", "t-shirt"], ["👖", "jeans"], ["🧣", "scarf"], ["🧤", "gloves"], ["🧥", "coat"], ["🧦", "socks"], ["👗", "dress"], ["👘", "kimono"], ["🥻", "sari"], ["🩱", "one-piece swimsuit"], ["🩲", "briefs"], ["🩳", "shorts"], ["👙", "bikini"], ["👚", "womans clothes"], ["🪭", "folding hand fan"], ["👛", "purse"], ["👜", "handbag"], ["👝", "pouch"], ["🛍️", "shopping bags"], ["🎒", "school satchel"], ["🩴", "thong sandal"], ["👞", "mans shoe"], ["👟", "athletic shoe"], ["🥾", "hiking boot"], ["🥿", "flat shoe"], ["👠", "high-heeled shoe"], ["👡", "womans sandal"], ["🩰", "ballet shoes"], ["👢", "womans boots"], ["🪮", "hair pick"], ["👑", "crown"], ["👒", "womans hat"], ["🎩", "top hat"], ["🎓", "graduation cap"], ["🧢", "billed cap"], ["🪖", "military helmet"], ["⛑️", "helmet with white cross"], ["📿", "prayer beads"], ["💄", "lipstick"], ["💍", "ring"], ["💎", "gem stone"], ["🔇", "speaker with cancellation stroke"], ["🔈", "speaker"], ["🔉", "speaker with one sound wave"], ["🔊", "speaker with three sound waves"], ["📢", "public address loudspeaker"], ["📣", "cheering megaphone"], ["📯", "postal horn"], ["🔔", "bell"], ["🔕", "bell with cancellation stroke"], ["🎼", "musical score"], ["🎵", "musical note"], ["🎶", "multiple musical notes"], ["🏧", "automated teller machine"], ["🚮", "put litter in its place symbol"], ["🚰", "potable water symbol"], ["♿", "wheelchair symbol"], ["🚹", "mens symbol"], ["🚺", "womens symbol"], ["🚻", "restroom"], ["🚼", "baby symbol"], ["🚾", "water closet"], ["🛂", "passport control"], ["🛃", "customs"], ["🛄", "baggage claim"], ["🛅", "left luggage"], ["⚠️", "warning sign"], ["🚸", "children crossing"], ["⛔", "no entry"], ["🚫", "no entry sign"], ["🚳", "no bicycles"], ["🚭", "no smoking symbol"], ["🚯", "do not litter symbol"], ["🚱", "non-potable water symbol"], ["🚷", "no pedestrians"], ["📵", "no mobile phones"], ["🔞", "no one under eighteen symbol"], ["☢️", "radioactive sign"], ["☣️", "biohazard sign"], ["📱", "mobile phone"], ["📲", "mobile phone with rightwards arrow at left"], ["☎️", "black telephone"], ["📞", "telephone receiver"], ["📟", "pager"], ["📠", "fax machine"], ["🔋", "battery"], ["🪫", "low battery"], ["🔌", "electric plug"], ["💻", "personal computer"], ["🖥️", "desktop computer"], ["🖨️", "printer"], ["⌨️", "keyboard"], ["🖱️", "three button mouse"], ["🖲️", "trackball"], ["💽", "minidisc"], ["💾", "floppy disk"], ["💿", "optical disc"], ["📀", "dvd"], ["🧮", "abacus"], ["🎥", "movie camera"], ["🎞️", "film frames"], ["📽️", "film projector"], ["🎬", "clapper board"], ["📺", "television"], ["📷", "camera"], ["📸", "camera with flash"], ["📹", "video camera"], ["📼", "videocassette"], ["🔍", "left-pointing magnifying glass"], ["🔎", "right-pointing magnifying glass"], ["🕯️", "candle"], ["💡", "electric light bulb"], ["🔦", "electric torch"], ["🏮", "izakaya lantern"], ["🪔", "diya lamp"], ["📔", "notebook with decorative cover"], ["📕", "closed book"], ["📖", "open book"], ["📗", "green book"], ["📘", "blue book"], ["📙", "orange book"], ["📚", "books"], ["📓", "notebook"], ["📒", "ledger"], ["📃", "page with curl"], ["📜", "scroll"], ["📄", "page facing up"], ["📰", "newspaper"], ["🗞️", "rolled-up newspaper"], ["📑", "bookmark tabs"], ["🔖", "bookmark"], ["🏷️", "label"], ["💰", "money bag"], ["🪙", "coin"], ["💴", "banknote with yen sign"], ["💵", "banknote with dollar sign"], ["💶", "banknote with euro sign"], ["💷", "banknote with pound sign"], ["💸", "money with wings"], ["💳", "credit card"], ["🧾", "receipt"], ["💹", "chart with upwards trend and yen sign"], ["✉️", "envelope"], ["📧", "e-mail symbol"], ["📨", "incoming envelope"], ["📩", "envelope with downwards arrow above"], ["📤", "outbox tray"], ["📥", "inbox tray"], ["📦", "package"], ["📫", "closed mailbox with raised flag"], ["📪", "closed mailbox with lowered flag"], ["📬", "open mailbox with raised flag"], ["📭", "open mailbox with lowered flag"], ["📮", "postbox"], ["🗳️", "ballot box with ballot"], ["✏️", "pencil"], ["✒️", "black nib"], ["🖋️", "lower left fountain pen"], ["🖊️", "lower left ballpoint pen"], ["🖌️", "lower left paintbrush"], ["🖍️", "lower left crayon"], ["📝", "memo"], ["💼", "briefcase"], ["📁", "file folder"], ["📂", "open file folder"], ["🗂️", "card index dividers"], ["📅", "calendar"], ["📆", "tear-off calendar"], ["🗒️", "spiral note pad"], ["🗓️", "spiral calendar pad"], ["📇", "card index"], ["📈", "chart with upwards trend"], ["📉", "chart with downwards trend"], ["📊", "bar chart"], ["📋", "clipboard"], ["📌", "pushpin"], ["📍", "round pushpin"], ["📎", "paperclip"], ["🖇️", "linked paperclips"], ["📏", "straight ruler"], ["📐", "triangular ruler"], ["✂️", "black scissors"], ["🗃️", "card file box"], ["🗄️", "file cabinet"], ["🗑️", "wastebasket"], ["🔒", "lock"], ["🔓", "open lock"], ["🔏", "lock with ink pen"], ["🔐", "closed lock with key"], ["🔑", "key"], ["🗝️", "old key"], ["🔨", "hammer"], ["🪓", "axe"], ["⛏️", "pick"], ["⚒️", "hammer and pick"], ["🛠️", "hammer and wrench"], ["🗡️", "dagger knife"], ["⚔️", "crossed swords"], ["💣", "bomb"], ["🪃", "boomerang"], ["🏹", "bow and arrow"], ["🛡️", "shield"], ["🪚", "carpentry saw"], ["🔧", "wrench"], ["🪛", "screwdriver"], ["🔩", "nut and bolt"], ["⚙️", "gear"], ["🗜️", "compression"], ["⚖️", "scales"], ["🦯", "probing cane"], ["🔗", "link symbol"], ["⛓️", "chains"], ["🪝", "hook"], ["🧰", "toolbox"], ["🧲", "magnet"], ["🪜", "ladder"], ["⚗️", "alembic"], ["🧪", "test tube"], ["🧫", "petri dish"], ["🧬", "dna double helix"], ["🔬", "microscope"], ["🔭", "telescope"], ["📡", "satellite antenna"], ["💉", "syringe"], ["🩸", "drop of blood"], ["💊", "pill"], ["🩹", "adhesive bandage"], ["🩼", "crutch"], ["🩺", "stethoscope"], ["🩻", "x-ray"], ["🚪", "door"], ["🛗", "elevator"], ["🪞", "mirror"], ["🪟", "window"], ["🛏️", "bed"], ["🛋️", "couch and lamp"], ["🪑", "chair"], ["🚽", "toilet"], ["🪠", "plunger"], ["🚿", "shower"], ["🛁", "bathtub"], ["🪤", "mouse trap"], ["🪒", "razor"], ["🧴", "lotion bottle"], ["🧷", "safety pin"], ["🧹", "broom"], ["🧺", "basket"], ["🧻", "roll of paper"], ["🪣", "bucket"], ["🧼", "bar of soap"], ["🫧", "bubbles"], ["🪥", "toothbrush"], ["🧽", "sponge"], ["🧯", "fire extinguisher"], ["🛒", "shopping trolley"], ["🚬", "smoking symbol"], ["⚰️", "coffin"], ["🪦", "headstone"], ["⚱️", "funeral urn"], ["🧿", "nazar amulet"], ["🪬", "hamsa"], ["🗿", "moyai"], ["🪧", "placard"], ["🪪", "identification card"]]}, {"icon": "🔣", "label": "Symbols", "skin": false, "items": [["❤️", "heavy black heart"], ["🧡", "orange heart"], ["💛", "yellow heart"], ["💚", "green heart"], ["💙", "blue heart"], ["💜", "purple heart"], ["🤎", "brown heart"], ["🖤", "black heart"], ["🤍", "white heart"], ["🩷", "pink heart"], ["🩵", "light blue heart"], ["🩶", "grey heart"], ["💔", "broken heart"], ["❣️", "heavy heart exclamation mark ornament"], ["💕", "two hearts"], ["💞", "revolving hearts"], ["💓", "beating heart"], ["💗", "growing heart"], ["💖", "sparkling heart"], ["💘", "heart with arrow"], ["💝", "heart with ribbon"], ["💟", "heart decoration"], ["☮️", "peace symbol"], ["✝️", "latin cross"], ["☪️", "star and crescent"], ["🕉️", "om symbol"], ["☸️", "wheel of dharma"], ["✡️", "star of david"], ["🔯", "six pointed star with middle dot"], ["🕎", "menorah with nine branches"], ["☯️", "yin yang"], ["☦️", "orthodox cross"], ["🛐", "place of worship"], ["⛎", "ophiuchus"], ["♈", "aries"], ["♉", "taurus"], ["♊", "gemini"], ["♋", "cancer"], ["♌", "leo"], ["♍", "virgo"], ["♎", "libra"], ["♏", "scorpius"], ["♐", "sagittarius"], ["♑", "capricorn"], ["♒", "aquarius"], ["♓", "pisces"], ["🔀", "twisted rightwards arrows"], ["🔁", "clockwise rightwards and leftwards open circle arrows"], ["🔂", "clockwise rightwards and leftwards open circle arrows with circled one overlay"], ["▶️", "black right-pointing triangle"], ["⏩", "black right-pointing double triangle"], ["⏭️", "black right-pointing double triangle with vertical bar"], ["⏯️", "black right-pointing triangle with double vertical bar"], ["◀️", "black left-pointing triangle"], ["⏪", "black left-pointing double triangle"], ["⏮️", "black left-pointing double triangle with vertical bar"], ["🔼", "up-pointing small red triangle"], ["⏫", "black up-pointing double triangle"], ["🔽", "down-pointing small red triangle"], ["⏬", "black down-pointing double triangle"], ["⏸️", "double vertical bar"], ["⏹️", "black square for stop"], ["⏺️", "black circle for record"], ["⏏️", "eject symbol"], ["🎦", "cinema"], ["🔅", "low brightness symbol"], ["🔆", "high brightness symbol"], ["📶", "antenna with bars"], ["🛜", "wireless"], ["📳", "vibration mode"], ["📴", "mobile phone off"], ["♀️", "female sign"], ["♂️", "male sign"], ["⚧️", "male with stroke and male and female sign"], ["✖️", "heavy multiplication x"], ["➕", "heavy plus sign"], ["➖", "heavy minus sign"], ["➗", "heavy division sign"], ["🟰", "heavy equals sign"], ["♾️", "permanent paper sign"], ["‼️", "double exclamation mark"], ["⁉️", "exclamation question mark"], ["❓", "black question mark ornament"], ["❔", "white question mark ornament"], ["❕", "white exclamation mark ornament"], ["❗", "heavy exclamation mark symbol"], ["〰️", "wavy dash"], ["💱", "currency exchange"], ["💲", "heavy dollar sign"], ["⚕️", "staff of aesculapius"], ["♻️", "black universal recycling symbol"], ["⚜️", "fleur-de-lis"], ["🔱", "trident emblem"], ["📛", "name badge"], ["🔰", "japanese symbol for beginner"], ["⭕", "heavy large circle"], ["✅", "white heavy check mark"], ["☑️", "ballot box with check"], ["✔️", "heavy check mark"], ["❌", "cross mark"], ["❎", "negative squared cross mark"], ["➰", "curly loop"], ["➿", "double curly loop"], ["〽️", "part alternation mark"], ["✳️", "eight spoked asterisk"], ["✴️", "eight pointed black star"], ["❇️", "sparkle"], ["©️", "copyright sign"], ["®️", "registered sign"], ["™️", "trade mark sign"], ["#️⃣", "number sign"], ["*️⃣", "asterisk"], ["0️⃣", "digit zero"], ["1️⃣", "digit one"], ["2️⃣", "digit two"], ["3️⃣", "digit three"], ["4️⃣", "digit four"], ["5️⃣", "digit five"], ["6️⃣", "digit six"], ["7️⃣", "digit seven"], ["8️⃣", "digit eight"], ["9️⃣", "digit nine"], ["🔟", "keycap ten"], ["🔠", "input symbol for latin capital letters"], ["🔡", "input symbol for latin small letters"], ["🔢", "input symbol for numbers"], ["🔣", "input symbol for symbols"], ["🔤", "input symbol for latin letters"], ["🅰️", "negative squared latin capital letter a"], ["🆎", "negative squared ab"], ["🅱️", "negative squared latin capital letter b"], ["🆑", "squared cl"], ["🆒", "squared cool"], ["🆓", "squared free"], ["ℹ️", "information source"], ["🆔", "squared id"], ["Ⓜ️", "circled latin capital letter m"], ["🆕", "squared new"], ["🆖", "squared ng"], ["🅾️", "negative squared latin capital letter o"], ["🆗", "squared ok"], ["🅿️", "negative squared latin capital letter p"], ["🆘", "squared sos"], ["🆙", "squared up with exclamation mark"], ["🆚", "squared vs"], ["🈁", "squared katakana koko"], ["🈂️", "squared katakana sa"], ["🈷️", "squared cjk unified ideograph-6708"], ["🈶", "squared cjk unified ideograph-6709"], ["🈯", "squared cjk unified ideograph-6307"], ["🉐", "circled ideograph advantage"], ["🈹", "squared cjk unified ideograph-5272"], ["🈚", "squared cjk unified ideograph-7121"], ["🈲", "squared cjk unified ideograph-7981"], ["🉑", "circled ideograph accept"], ["🈸", "squared cjk unified ideograph-7533"], ["🈴", "squared cjk unified ideograph-5408"], ["🈳", "squared cjk unified ideograph-7a7a"], ["㊗️", "circled ideograph congratulation"], ["㊙️", "circled ideograph secret"], ["🈺", "squared cjk unified ideograph-55b6"], ["🈵", "squared cjk unified ideograph-6e80"], ["🔴", "large red circle"], ["🟠", "large orange circle"], ["🟡", "large yellow circle"], ["🟢", "large green circle"], ["🔵", "large blue circle"], ["🟣", "large purple circle"], ["🟤", "large brown circle"], ["⚫", "medium black circle"], ["⚪", "medium white circle"], ["🟥", "large red square"], ["🟧", "large orange square"], ["🟨", "large yellow square"], ["🟩", "large green square"], ["🟦", "large blue square"], ["🟪", "large purple square"], ["🟫", "large brown square"], ["⬛", "black large square"], ["⬜", "white large square"], ["◼️", "black medium square"], ["◻️", "white medium square"], ["◾", "black medium small square"], ["◽", "white medium small square"], ["▪️", "black small square"], ["▫️", "white small square"], ["🔶", "large orange diamond"], ["🔷", "large blue diamond"], ["🔸", "small orange diamond"], ["🔹", "small blue diamond"], ["🔺", "up-pointing red triangle"], ["🔻", "down-pointing red triangle"], ["💠", "diamond shape with a dot inside"], ["🔘", "radio button"], ["🔳", "white square button"], ["🔲", "black square button"]]}, {"icon": "🏳️", "label": "Flags", "skin": false, "items": [["🇦🇫", "regional indicator symbol letter a"], ["🇦🇽", "regional indicator symbol letter a"], ["🇦🇱", "regional indicator symbol letter a"], ["🇩🇿", "regional indicator symbol letter d"], ["🇦🇸", "regional indicator symbol letter a"], ["🇦🇩", "regional indicator symbol letter a"], ["🇦🇴", "regional indicator symbol letter a"], ["🇦🇮", "regional indicator symbol letter a"], ["🇦🇶", "regional indicator symbol letter a"], ["🇦🇬", "regional indicator symbol letter a"], ["🇦🇷", "regional indicator symbol letter a"], ["🇦🇲", "regional indicator symbol letter a"], ["🇦🇼", "regional indicator symbol letter a"], ["🇦🇺", "regional indicator symbol letter a"], ["🇦🇹", "regional indicator symbol letter a"], ["🇦🇿", "regional indicator symbol letter a"], ["🇧🇸", "regional indicator symbol letter b"], ["🇧🇭", "regional indicator symbol letter b"], ["🇧🇩", "regional indicator symbol letter b"], ["🇧🇧", "regional indicator symbol letter b"], ["🇧🇾", "regional indicator symbol letter b"], ["🇧🇪", "regional indicator symbol letter b"], ["🇧🇿", "regional indicator symbol letter b"], ["🇧🇯", "regional indicator symbol letter b"], ["🇧🇲", "regional indicator symbol letter b"], ["🇧🇹", "regional indicator symbol letter b"], ["🇧🇴", "regional indicator symbol letter b"], ["🇧🇶", "regional indicator symbol letter b"], ["🇧🇦", "regional indicator symbol letter b"], ["🇧🇼", "regional indicator symbol letter b"], ["🇧🇻", "regional indicator symbol letter b"], ["🇧🇷", "regional indicator symbol letter b"], ["🇮🇴", "regional indicator symbol letter i"], ["🇧🇳", "regional indicator symbol letter b"], ["🇧🇬", "regional indicator symbol letter b"], ["🇧🇫", "regional indicator symbol letter b"], ["🇧🇮", "regional indicator symbol letter b"], ["🇨🇻", "regional indicator symbol letter c"], ["🇰🇭", "regional indicator symbol letter k"], ["🇨🇲", "regional indicator symbol letter c"], ["🇨🇦", "regional indicator symbol letter c"], ["🇰🇾", "regional indicator symbol letter k"], ["🇨🇫", "regional indicator symbol letter c"], ["🇹🇩", "regional indicator symbol letter t"], ["🇨🇱", "regional indicator symbol letter c"], ["🇨🇳", "regional indicator symbol letter c"], ["🇨🇽", "regional indicator symbol letter c"], ["🇨🇨", "regional indicator symbol letter c"], ["🇨🇴", "regional indicator symbol letter c"], ["🇰🇲", "regional indicator symbol letter k"], ["🇨🇬", "regional indicator symbol letter c"], ["🇨🇩", "regional indicator symbol letter c"], ["🇨🇰", "regional indicator symbol letter c"], ["🇨🇷", "regional indicator symbol letter c"], ["🇨🇮", "regional indicator symbol letter c"], ["🇭🇷", "regional indicator symbol letter h"], ["🇨🇺", "regional indicator symbol letter c"], ["🇨🇼", "regional indicator symbol letter c"], ["🇨🇾", "regional indicator symbol letter c"], ["🇨🇿", "regional indicator symbol letter c"], ["🇩🇰", "regional indicator symbol letter d"], ["🇩🇯", "regional indicator symbol letter d"], ["🇩🇲", "regional indicator symbol letter d"], ["🇩🇴", "regional indicator symbol letter d"], ["🇪🇨", "regional indicator symbol letter e"], ["🇪🇬", "regional indicator symbol letter e"], ["🇸🇻", "regional indicator symbol letter s"], ["🇬🇶", "regional indicator symbol letter g"], ["🇪🇷", "regional indicator symbol letter e"], ["🇪🇪", "regional indicator symbol letter e"], ["🇪🇹", "regional indicator symbol letter e"], ["🇫🇰", "regional indicator symbol letter f"], ["🇫🇴", "regional indicator symbol letter f"], ["🇫🇯", "regional indicator symbol letter f"], ["🇫🇮", "regional indicator symbol letter f"], ["🇫🇷", "regional indicator symbol letter f"], ["🇬🇫", "regional indicator symbol letter g"], ["🇵🇫", "regional indicator symbol letter p"], ["🇹🇫", "regional indicator symbol letter t"], ["🇬🇦", "regional indicator symbol letter g"], ["🇬🇲", "regional indicator symbol letter g"], ["🇬🇪", "regional indicator symbol letter g"], ["🇩🇪", "regional indicator symbol letter d"], ["🇬🇭", "regional indicator symbol letter g"], ["🇬🇮", "regional indicator symbol letter g"], ["🇬🇷", "regional indicator symbol letter g"], ["🇬🇱", "regional indicator symbol letter g"], ["🇬🇩", "regional indicator symbol letter g"], ["🇬🇵", "regional indicator symbol letter g"], ["🇬🇺", "regional indicator symbol letter g"], ["🇬🇹", "regional indicator symbol letter g"], ["🇬🇬", "regional indicator symbol letter g"], ["🇬🇳", "regional indicator symbol letter g"], ["🇬🇼", "regional indicator symbol letter g"], ["🇬🇾", "regional indicator symbol letter g"], ["🇭🇹", "regional indicator symbol letter h"], ["🇭🇲", "regional indicator symbol letter h"], ["🇻🇦", "regional indicator symbol letter v"], ["🇭🇳", "regional indicator symbol letter h"], ["🇭🇰", "regional indicator symbol letter h"], ["🇭🇺", "regional indicator symbol letter h"], ["🇮🇸", "regional indicator symbol letter i"], ["🇮🇳", "regional indicator symbol letter i"], ["🇮🇩", "regional indicator symbol letter i"], ["🇮🇷", "regional indicator symbol letter i"], ["🇮🇶", "regional indicator symbol letter i"], ["🇮🇪", "regional indicator symbol letter i"], ["🇮🇲", "regional indicator symbol letter i"], ["🇮🇱", "regional indicator symbol letter i"], ["🇮🇹", "regional indicator symbol letter i"], ["🇯🇲", "regional indicator symbol letter j"], ["🇯🇵", "regional indicator symbol letter j"], ["🇯🇪", "regional indicator symbol letter j"], ["🇯🇴", "regional indicator symbol letter j"], ["🇰🇿", "regional indicator symbol letter k"], ["🇰🇪", "regional indicator symbol letter k"], ["🇰🇮", "regional indicator symbol letter k"], ["🇰🇵", "regional indicator symbol letter k"], ["🇰🇷", "regional indicator symbol letter k"], ["🇰🇼", "regional indicator symbol letter k"], ["🇰🇬", "regional indicator symbol letter k"], ["🇱🇦", "regional indicator symbol letter l"], ["🇱🇻", "regional indicator symbol letter l"], ["🇱🇧", "regional indicator symbol letter l"], ["🇱🇸", "regional indicator symbol letter l"], ["🇱🇷", "regional indicator symbol letter l"], ["🇱🇾", "regional indicator symbol letter l"], ["🇱🇮", "regional indicator symbol letter l"], ["🇱🇹", "regional indicator symbol letter l"], ["🇱🇺", "regional indicator symbol letter l"], ["🇲🇴", "regional indicator symbol letter m"], ["🇲🇬", "regional indicator symbol letter m"], ["🇲🇼", "regional indicator symbol letter m"], ["🇲🇾", "regional indicator symbol letter m"], ["🇲🇻", "regional indicator symbol letter m"], ["🇲🇱", "regional indicator symbol letter m"], ["🇲🇹", "regional indicator symbol letter m"], ["🇲🇭", "regional indicator symbol letter m"], ["🇲🇶", "regional indicator symbol letter m"], ["🇲🇷", "regional indicator symbol letter m"], ["🇲🇺", "regional indicator symbol letter m"], ["🇾🇹", "regional indicator symbol letter y"], ["🇲🇽", "regional indicator symbol letter m"], ["🇫🇲", "regional indicator symbol letter f"], ["🇲🇩", "regional indicator symbol letter m"], ["🇲🇨", "regional indicator symbol letter m"], ["🇲🇳", "regional indicator symbol letter m"], ["🇲🇪", "regional indicator symbol letter m"], ["🇲🇸", "regional indicator symbol letter m"], ["🇲🇦", "regional indicator symbol letter m"], ["🇲🇿", "regional indicator symbol letter m"], ["🇲🇲", "regional indicator symbol letter m"], ["🇳🇦", "regional indicator symbol letter n"], ["🇳🇷", "regional indicator symbol letter n"], ["🇳🇵", "regional indicator symbol letter n"], ["🇳🇱", "regional indicator symbol letter n"], ["🇳🇨", "regional indicator symbol letter n"], ["🇳🇿", "regional indicator symbol letter n"], ["🇳🇮", "regional indicator symbol letter n"], ["🇳🇪", "regional indicator symbol letter n"], ["🇳🇬", "regional indicator symbol letter n"], ["🇳🇺", "regional indicator symbol letter n"], ["🇳🇫", "regional indicator symbol letter n"], ["🇲🇵", "regional indicator symbol letter m"], ["🇳🇴", "regional indicator symbol letter n"], ["🇴🇲", "regional indicator symbol letter o"], ["🇵🇰", "regional indicator symbol letter p"], ["🇵🇼", "regional indicator symbol letter p"], ["🇵🇸", "regional indicator symbol letter p"], ["🇵🇦", "regional indicator symbol letter p"], ["🇵🇬", "regional indicator symbol letter p"], ["🇵🇾", "regional indicator symbol letter p"], ["🇵🇪", "regional indicator symbol letter p"], ["🇵🇭", "regional indicator symbol letter p"], ["🇵🇳", "regional indicator symbol letter p"], ["🇵🇱", "regional indicator symbol letter p"], ["🇵🇹", "regional indicator symbol letter p"], ["🇵🇷", "regional indicator symbol letter p"], ["🇶🇦", "regional indicator symbol letter q"], ["🇷🇪", "regional indicator symbol letter r"], ["🇷🇴", "regional indicator symbol letter r"], ["🇷🇺", "regional indicator symbol letter r"], ["🇷🇼", "regional indicator symbol letter r"], ["🇧🇱", "regional indicator symbol letter b"], ["🇸🇭", "regional indicator symbol letter s"], ["🇰🇳", "regional indicator symbol letter k"], ["🇱🇨", "regional indicator symbol letter l"], ["🇲🇫", "regional indicator symbol letter m"], ["🇵🇲", "regional indicator symbol letter p"], ["🇻🇨", "regional indicator symbol letter v"], ["🇼🇸", "regional indicator symbol letter w"], ["🇸🇲", "regional indicator symbol letter s"], ["🇸🇹", "regional indicator symbol letter s"], ["🇸🇦", "regional indicator symbol letter s"], ["🇸🇳", "regional indicator symbol letter s"], ["🇷🇸", "regional indicator symbol letter r"], ["🇸🇨", "regional indicator symbol letter s"], ["🇸🇱", "regional indicator symbol letter s"], ["🇸🇬", "regional indicator symbol letter s"], ["🇸🇽", "regional indicator symbol letter s"], ["🇸🇰", "regional indicator symbol letter s"], ["🇸🇮", "regional indicator symbol letter s"], ["🇸🇧", "regional indicator symbol letter s"], ["🇸🇴", "regional indicator symbol letter s"], ["🇿🇦", "regional indicator symbol letter z"], ["🇬🇸", "regional indicator symbol letter g"], ["🇸🇸", "regional indicator symbol letter s"], ["🇪🇸", "regional indicator symbol letter e"], ["🇱🇰", "regional indicator symbol letter l"], ["🇸🇩", "regional indicator symbol letter s"], ["🇸🇷", "regional indicator symbol letter s"], ["🇸🇯", "regional indicator symbol letter s"], ["🇸🇿", "regional indicator symbol letter s"], ["🇸🇪", "regional indicator symbol letter s"], ["🇨🇭", "regional indicator symbol letter c"], ["🇸🇾", "regional indicator symbol letter s"], ["🇹🇼", "regional indicator symbol letter t"], ["🇹🇯", "regional indicator symbol letter t"], ["🇹🇿", "regional indicator symbol letter t"], ["🇹🇭", "regional indicator symbol letter t"], ["🇹🇱", "regional indicator symbol letter t"], ["🇹🇬", "regional indicator symbol letter t"], ["🇹🇰", "regional indicator symbol letter t"], ["🇹🇴", "regional indicator symbol letter t"], ["🇹🇹", "regional indicator symbol letter t"], ["🇹🇳", "regional indicator symbol letter t"], ["🇹🇷", "regional indicator symbol letter t"], ["🇹🇲", "regional indicator symbol letter t"], ["🇹🇨", "regional indicator symbol letter t"], ["🇹🇻", "regional indicator symbol letter t"], ["🇺🇬", "regional indicator symbol letter u"], ["🇺🇦", "regional indicator symbol letter u"], ["🇦🇪", "regional indicator symbol letter a"], ["🇬🇧", "regional indicator symbol letter g"], ["🇺🇸", "regional indicator symbol letter u"], ["🇺🇲", "regional indicator symbol letter u"], ["🇺🇾", "regional indicator symbol letter u"], ["🇺🇿", "regional indicator symbol letter u"], ["🇻🇺", "regional indicator symbol letter v"], ["🇻🇪", "regional indicator symbol letter v"], ["🇻🇳", "regional indicator symbol letter v"], ["🇻🇬", "regional indicator symbol letter v"], ["🇻🇮", "regional indicator symbol letter v"], ["🇼🇫", "regional indicator symbol letter w"], ["🇪🇭", "regional indicator symbol letter e"], ["🇾🇪", "regional indicator symbol letter y"], ["🇿🇲", "regional indicator symbol letter z"], ["🇿🇼", "regional indicator symbol letter z"], ["🏁", "chequered flag"], ["🚩", "triangular flag on post"], ["🎌", "crossed flags"], ["🏴", "waving black flag"], ["🏳️", "waving white flag"], ["🏳️‍🌈", "waving white flag"], ["🏳️‍⚧️", "waving white flag"], ["🏴‍☠️", "waving black flag"]]}];
+  const TONES=['','\u{1F3FB}','\u{1F3FC}','\u{1F3FD}','\u{1F3FE}','\u{1F3FF}'];
+  let tone=''; try{tone=localStorage.getItem('haroon-emoji-tone')||''}catch(e){}
+  let tab='emoji', query='';
+  const panel=document.createElement('div'); panel.id='v104-panel';
+  panel.innerHTML='<div class="grab"></div>'
+    +'<div class="tabs"><button type="button" data-tab="emoji" class="on">Emoji</button>'
+    +'<button type="button" data-tab="stickers">Stickers</button>'
+    +'<div class="tones"></div></div>'
+    +'<input id="v104-search" placeholder="Search emoji" autocomplete="off">'
+    +'<div id="v104-body"></div><div id="v104-cats"></div>';
+  document.body.appendChild(panel);
+  const body=panel.querySelector('#v104-body'), catsEl=panel.querySelector('#v104-cats'),
+        search=panel.querySelector('#v104-search'), tonesEl=panel.querySelector('.tones');
+  function recent(){try{return JSON.parse(localStorage.getItem('haroon-emoji-recent')||'[]')}catch(e){return[]}}
+  function saveRecent(e){let r=recent().filter(x=>x!==e);r.unshift(e);r=r.slice(0,32);
+    try{localStorage.setItem('haroon-emoji-recent',JSON.stringify(r))}catch(_){}}
+  function applyTone(e,skin){
+    if(!tone||!skin) return e;
+    /* insert modifier after first code point (skip ZWJ sequences' base only) */
+    const cp=[...e]; if(cp.length>1&&cp[1]==='\uFE0F') cp.splice(1,1);
+    cp.splice(1,0,tone); return cp.join('');
+  }
+  function insert(e){
+    const inp=document.getElementById('msginput'); if(!inp)return;
+    const s=(inp.selectionStart==null?inp.value.length:inp.selectionStart);
+    const en=(inp.selectionEnd==null?s:inp.selectionEnd);
+    inp.value=inp.value.slice(0,s)+e+inp.value.slice(en);
+    inp.focus(); const p=s+e.length; try{inp.setSelectionRange(p,p)}catch(_){}
+    if(window.composerInput)composerInput(); saveRecent(e);
+  }
+  async function sendSticker(e){
+    saveRecent(e); panel.classList.remove('open');
+    try{ if(typeof sendRealMessage==='function'&&me&&currentChatId){await sendRealMessage(e);return;} }catch(_){}
+    insert(e);
+  }
+  function grid(items,skin){
+    const g=document.createElement('div'); g.className='grid';
+    items.forEach(it=>{const e=typeof it==='string'?it:it[0];
+      const shown=applyTone(e,skin);
+      const b=document.createElement('button'); b.type='button'; b.textContent=shown;
+      b.title=(it[1]||''); b.onclick=()=>insert(shown); g.appendChild(b);});
+    return g;
+  }
+  function render(){
+    panel.querySelectorAll('.tabs button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
+    body.innerHTML='';
+    if(tab==='stickers'){
+      const picks=['😂','❤️','🌹','👍','🙏','🔥','😍','🥳','😭','🤣','👏','💯','🎉','😎','🥰','🤲','⭐','✅','💪','🫶'];
+      const g=document.createElement('div'); g.className='stickers';
+      picks.forEach(e=>{const b=document.createElement('button');b.type='button';b.textContent=e;
+        b.onclick=()=>sendSticker(e);g.appendChild(b);});
+      body.appendChild(g); catsEl.style.display='none'; return;
+    }
+    catsEl.style.display='flex';
+    const q=query.trim().toLowerCase();
+    if(q){
+      const hits=[];
+      CATS.forEach(c=>c.items.forEach(it=>{if(it[1].includes(q))hits.push([it[0],it[1],c.skin]);}));
+      if(!hits.length){body.innerHTML='<div id="v104-none">No emoji found</div>';return;}
+      const h=document.createElement('h4');h.textContent='Results';body.appendChild(h);
+      const g=document.createElement('div');g.className='grid';
+      hits.slice(0,240).forEach(it=>{const shown=applyTone(it[0],it[2]);
+        const b=document.createElement('button');b.type='button';b.textContent=shown;b.title=it[1];
+        b.onclick=()=>insert(shown);g.appendChild(b);});
+      body.appendChild(g); return;
+    }
+    const r=recent();
+    if(r.length){const h=document.createElement('h4');h.textContent='Recent';h.id='v104-sec-recent';
+      body.appendChild(h); body.appendChild(grid(r,false));}
+    CATS.forEach((c,i)=>{
+      const h=document.createElement('h4');h.textContent=c.label;h.id='v104-sec-'+i;
+      body.appendChild(h); body.appendChild(grid(c.items,c.skin));
+    });
+  }
+  /* category bar: recent + all categories, tap = scroll to section */
+  const catBtns=[];
+  function addCat(icon,secId,label){
+    const b=document.createElement('button');b.type='button';b.textContent=icon;b.title=label;
+    b.onclick=()=>{tab='emoji';query='';search.value='';render();
+      const t=document.getElementById(secId); if(t)body.scrollTop=t.offsetTop-body.offsetTop-4;
+      catBtns.forEach(x=>x.classList.toggle('on',x===b));};
+    catsEl.appendChild(b);catBtns.push(b);return b;
+  }
+  addCat('🕘','v104-sec-recent','Recent');
+  CATS.forEach((c,i)=>addCat(c.icon,'v104-sec-'+i,c.label));
+  if(catBtns[1])catBtns[1].classList.add('on');
+  /* skin tones */
+  TONES.forEach(t=>{const b=document.createElement('button');b.type='button';
+    b.textContent='✋'+t; b.title='Skin tone';
+    if(t===tone)b.classList.add('on');
+    b.onclick=()=>{tone=t;try{localStorage.setItem('haroon-emoji-tone',t)}catch(_){}
+      tonesEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));render();};
+    tonesEl.appendChild(b);});
+  panel.querySelectorAll('.tabs button[data-tab]').forEach(b=>{
+    b.onclick=()=>{tab=b.dataset.tab;render();};});
+  search.addEventListener('input',()=>{query=search.value;tab='emoji';render();});
+  window.insertEmoji=function(){
+    panel.classList.toggle('open');
+    if(panel.classList.contains('open')){render();body.scrollTop=0;}
+  };
+  document.addEventListener('click',e=>{
+    if(panel.classList.contains('open')&&!panel.contains(e.target)&&!e.target.closest('.composer'))
+      panel.classList.remove('open');});
+  /* attach sheet: add Video + File like Telegram */
+  const sheet=document.getElementById('sheet-attach');
+  if(sheet&&!sheet.dataset.v104){sheet.dataset.v104='1';
+    const gridEl=sheet.querySelector('.attachgrid');
+    if(gridEl){
+      const mk=(label,icon,color,kind)=>{const b=document.createElement('button');
+        b.innerHTML='<div class="circle" style="background:'+color+'">'+icon+'</div>'+label;
+        b.onclick=()=>window.attachAction(kind);gridEl.appendChild(b);};
+      mk('Video','🎥','#e53935','Video'); mk('File','📁','#5e35b1','File');
+    }
+  }
+  const prevAttach=window.attachAction;
+  window.attachAction=function(kind){
+    if(kind==='Sticker'){if(window.closeSheets)closeSheets();tab='stickers';
+      panel.classList.add('open');render();return;}
+    if((kind==='Video'||kind==='File')&&typeof configured!=='undefined'&&configured&&me&&currentChatId){
+      if(window.closeSheets)closeSheets();
+      const input=document.createElement('input');input.type='file';
+      input.accept=kind==='Video'?'video/*':'*/*';
+      input.onchange=async()=>{const f=input.files&&input.files[0];if(!f)return;
+        toast('Sending '+f.name+'…');
+        try{const url=await uploadOrDataUri(f,'chatPhotos/'+currentChatId+'/'+me.uid+'/'+Date.now()+'-'+f.name.replace(/[^\w.-]/g,'_'));
+          await sendRealMessage('📄 '+f.name,url);}
+        catch(e){toast('File not sent — check your internet and try again');}};
+      input.click();return;
+    }
+    if(prevAttach)return prevAttach(kind);
+  };
+  window.__v104={cats:CATS.length,total:CATS.reduce((a,c)=>a+c.items.length,0)};
+})();
+
+/* v105 (owner Dec 30, 2026 + reference screenshot): Telegram exact —
+   green patterned chat background, white pill header (back circle /
+   avatar+name+last seen pill / call+dots pill), white bubbles left,
+   light-green right, voice bubble green play circle + waveform +
+   duration, composer white pill (emoji left, Message, paperclip
+   right inside), separate round blue mic morphing to send plane,
+   press-hold recording: waveform, timer, slide-to-cancel, lock.
+   Beautiful SVG icons, no emoji icons. Services untouched. */
+(function v105(){
+  const MIC='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 15.2a3.4 3.4 0 0 0 3.4-3.4V6.1a3.4 3.4 0 1 0-6.8 0v5.7A3.4 3.4 0 0 0 12 15.2z"/><path d="M18.6 11.4a.9.9 0 0 0-1.8 0 4.8 4.8 0 0 1-9.6 0 .9.9 0 1 0-1.8 0 6.6 6.6 0 0 0 5.7 6.55v2.15H8.4a.9.9 0 1 0 0 1.8h7.2a.9.9 0 1 0 0-1.8h-2.7v-2.15a6.6 6.6 0 0 0 5.7-6.55z"/></svg>';
+  const SEND='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M21.9 3.3c.3-1-.7-1.9-1.7-1.5L2.6 9.1c-1 .4-1 1.9.1 2.2l4.4 1.4 1.7 5.3c.3.9 1.5 1.1 2.1.4l2.4-2.6 4.9 3.6c.8.6 2 .2 2.2-.8l1.5-15.3zM8.4 11.9l9.7-6.1-8.2 7.4-.6 2.9-.9-4.2z"/></svg>';
+  const CAM='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h1.7l1.6-2.2a1 1 0 0 1 .8-.4h4.8a1 1 0 0 1 .8.4L16.8 7h1.7A1.5 1.5 0 0 1 20 8.5v8A1.5 1.5 0 0 1 18.5 18h-13A1.5 1.5 0 0 1 4 16.5v-8z"/><circle cx="12" cy="12.6" r="3.4"/></svg>';
+  const PHONE='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.6 3.2c.5-.5 1.3-.5 1.8 0l1.9 2c.5.5.5 1.2.1 1.7L9.1 8.5a12.6 12.6 0 0 0 6.4 6.4l1.6-1.3c.5-.4 1.2-.4 1.7.1l2 1.9c.5.5.5 1.3 0 1.8l-1.2 1.2c-.6.6-1.5.9-2.3.6C11.6 17.3 6.7 12.4 4.8 6.7c-.3-.8 0-1.7.6-2.3l1.2-1.2z"/></svg>';
+  const VIDEO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="12" height="10" rx="2.5"/><path d="M15 10.6l5.2-3.1c.5-.3 1.3 0 1.3.7v7.6c0 .7-.8 1-1.3.7L15 13.4"/></svg>';
+  const DOTS='<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="12" cy="19" r="1.9"/></svg>';
+  const BACK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12H5.5M11 5.5L4.5 12l6.5 6.5"/></svg>';
+  const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><rect x="5.5" y="10.5" width="13" height="9.5" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/><circle cx="12" cy="15.2" r="1.4" fill="currentColor" stroke="none"/></svg>';
+  const TRASH='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 6h15M9.5 6V4.8A.8.8 0 0 1 10.3 4h3.4a.8.8 0 0 1 .8.8V6M6.5 6l.8 13a1.5 1.5 0 0 0 1.5 1.4h6.4a1.5 1.5 0 0 0 1.5-1.4l.8-13M10 10.5v6M14 10.5v6"/></svg>';
+  const doodle="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'%3E%3Cg fill='none' stroke='%234a6b3f' stroke-opacity='0.16' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='30' cy='34' r='13'/%3E%3Cpath d='M24 32h.1M36 32h.1M25 39c2 2.4 8 2.4 10 0'/%3E%3Cpath d='M86 22l3.2 7 7.4.8-5.5 5 1.5 7.3L86 38.5l-6.6 3.6 1.5-7.3-5.5-5 7.4-.8z'/%3E%3Cpath d='M150 30c3-6 13-6 15 1 1.6 6-4 10-7.5 14C154 41 148 37 150 30z'/%3E%3Cpath d='M196 70c-8 2-12 10-10 18M186 88c8-2 12-10 10-18'/%3E%3Cpath d='M40 96c7-8 20-6 24 3-7 8-20 6-24-3zM52 99c4-3 8-4 12 0'/%3E%3Cpath d='M112 92v22M112 92c4-3 9-3 13 0M99 114a6 5 0 1 0 .1 0M125 114a6 5 0 1 0 .1 0'/%3E%3Crect x='158' y='104' width='26' height='20' rx='4'/%3E%3Cpath d='M171 104v20M158 112h26'/%3E%3Cpath d='M28 156l16-18 16 18zM44 150v14'/%3E%3Ccircle cx='104' cy='162' r='14'/%3E%3Cpath d='M96 158c3 5 13 5 16 0M98 152h.1M110 152h.1'/%3E%3Cpath d='M158 150c10 0 16 7 16 16 0 4-2 8-5 10l2 8-9-5c-6 1-13-2-16-8'/%3E%3Cpath d='M66 196c6-7 18-7 24 0-6 7-18 7-24 0z'/%3E%3C/g%3E%3C/svg%3E";
+  const st=document.createElement('style'); st.id='v105-style';
+  st.textContent=`
+  #screen-conv{background:linear-gradient(165deg,#c4dfa4 0%,#a8d29b 34%,#8fc79f 68%,#7fbfae 100%) !important}
+  #chatbg{background-color:transparent !important;background-image:url("${doodle}") !important;background-size:220px 220px !important;padding:10px 10px 14px !important}
+  #screen-conv .convhead{background:transparent !important;box-shadow:none !important;padding:10px 10px 6px !important;gap:8px !important;align-items:center}
+  #screen-conv .convhead .v105-back{width:52px !important;height:52px !important;flex:none;background:rgba(255,255,255,.94) !important;border-radius:50% !important;box-shadow:0 2px 10px rgba(60,90,50,.22);color:#1c2b33 !important;display:flex;align-items:center;justify-content:center;padding:0}
+  #screen-conv .convhead .v105-back svg{width:26px;height:26px}
+  #screen-conv .v105-pill{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.94);border-radius:999px;padding:6px 16px 6px 6px;box-shadow:0 2px 10px rgba(60,90,50,.20);cursor:pointer}
+  #screen-conv .v105-pill .ava{width:42px !important;height:42px !important;flex:none;font-size:16px}
+  #screen-conv .v105-pill .name{font-size:17px !important;font-weight:700;color:#16232b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #screen-conv .v105-pill .st{font-size:13px !important;color:#7d8b93 !important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #screen-conv .v105-actions{flex:none;display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.94);border-radius:999px;padding:6px 8px;box-shadow:0 2px 10px rgba(60,90,50,.20)}
+  #screen-conv .v105-actions .iconbtn{width:42px !important;height:42px !important;background:transparent !important;color:#1c2b33 !important;display:flex;align-items:center;justify-content:center;padding:0;border-radius:50%}
+  #screen-conv .v105-actions .iconbtn:active{background:rgba(51,144,236,.14) !important}
+  #screen-conv .v105-actions svg{width:25px;height:25px}
+  #chatbg .bubble{border-radius:18px !important;box-shadow:0 1px 3px rgba(60,90,50,.20) !important;padding:8px 12px 6px !important;font-size:16px !important;max-width:82% !important}
+  #chatbg .bubble.in{background:#fff !important;border-bottom-left-radius:6px !important}
+  #chatbg .bubble.out{background:#effdde !important;border-bottom-right-radius:6px !important}
+  #chatbg .bubble .time{color:#7fae72 !important;font-size:12px !important}
+  #chatbg .bubble.in .time{color:#a3adb3 !important}
+  #chatbg .bubble .ticks{color:#5aa469 !important}
+  #chatbg .vplayer{min-width:250px;gap:11px;padding:2px 0}
+  #chatbg .vplay{flex:0 0 50px !important;width:50px !important;height:50px !important;border-radius:50% !important;background:#66bb3a !important;color:#fff !important;font-size:19px !important;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(102,187,58,.45)}
+  #chatbg .bubble.in .vplay{background:#66bb3a !important}
+  #chatbg .vwave{height:30px;gap:2.5px}
+  #chatbg .vwave i{background:rgba(102,187,58,.35) !important;width:3px;flex-basis:3px}
+  #chatbg .vwave i.on{background:#66bb3a !important}
+  #chatbg .vmeta{font-size:12.5px;color:#6d9c5f}
+  #chatbg .vavatar{display:none !important}
+  #chatbg .vspeed{background:rgba(102,187,58,.18);color:#4c7a3d;border-radius:8px;padding:2px 8px}
+  #composer{background:transparent !important;padding:6px 10px calc(10px + env(safe-area-inset-bottom)) !important;gap:8px !important;align-items:center !important}
+  #composer .box{background:rgba(255,255,255,.97) !important;border-radius:999px !important;box-shadow:0 2px 12px rgba(60,90,50,.25) !important;border:0 !important;padding:4px 8px !important;align-items:center}
+  #composer .iconbtn{width:42px !important;height:42px !important;min-width:42px;background:transparent !important;color:#8a9aa5 !important;border-radius:50%;display:flex;align-items:center;justify-content:center;padding:0;transition:color .15s,transform .15s}
+  #composer .iconbtn:active{color:#3390ec !important;transform:scale(.9)}
+  #composer .iconbtn svg{width:27px;height:27px}
+  #composer #msginput{font-size:17px !important;padding:10px 4px !important;color:#16232b}
+  #composer #msginput::placeholder{color:#9aa7ae}
+  #composer .sendbtn{width:52px !important;height:52px !important;flex:none;border-radius:50% !important;background:linear-gradient(145deg,#37a5f5,#1f8ef0) !important;color:#fff !important;box-shadow:0 4px 16px rgba(31,142,240,.5) !important;display:flex;align-items:center;justify-content:center;padding:0;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s}
+  #composer .sendbtn svg{width:27px;height:27px;pointer-events:none}
+  #composer .sendbtn.has-text svg{margin-left:3px}
+  #composer .sendbtn.recording{transform:scale(1.45);box-shadow:0 0 0 10px rgba(51,144,236,.22),0 8px 26px rgba(31,142,240,.6) !important}
+  #recbar{display:none !important}
+  #v105-rec{position:fixed;left:10px;right:78px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:9999;background:rgba(255,255,255,.98);border-radius:999px;box-shadow:0 4px 20px rgba(60,90,50,.35);display:none;align-items:center;gap:10px;padding:8px 16px;min-height:52px;box-sizing:border-box}
+  #v105-rec.open{display:flex}
+  #v105-rec .dot{width:11px;height:11px;flex:none;border-radius:50%;background:#e53935;animation:recblink 1s infinite}
+  #v105-rec .time{font-size:16px;font-weight:600;color:#16232b;min-width:38px;font-variant-numeric:tabular-nums}
+  #v105-rec .wave{flex:1;display:flex;align-items:center;gap:2.5px;height:30px;overflow:hidden}
+  #v105-rec .wave i{flex:0 0 3px;width:3px;border-radius:2px;background:#66bb3a;min-height:4px}
+  #v105-rec .slide{flex:none;display:flex;align-items:center;gap:3px;color:#8a9aa5;font-size:14.5px;animation:v105slide 1.4s ease-in-out infinite}
+  @keyframes v105slide{50%{transform:translateX(-7px)}}
+  #v105-rec .trash{flex:none;border:0;background:transparent;color:#e53935;width:40px;height:40px;display:none;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  #v105-rec .trash svg{width:25px;height:25px}
+  #v105-rec.locked .slide{display:none}
+  #v105-rec.locked .trash{display:flex}
+  #v105-lock{position:fixed;right:14px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:9999;width:44px;height:64px;background:rgba(255,255,255,.98);border-radius:999px;box-shadow:0 4px 18px rgba(60,90,50,.35);display:none;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:#8a9aa5;transition:transform .15s,color .15s}
+  #v105-lock.open{display:flex}
+  #v105-lock svg{width:23px;height:23px}
+  #v105-lock .chev{font-size:15px;line-height:1;animation:v105up2 1.2s ease-in-out infinite}
+  @keyframes v105up2{50%{transform:translateY(-4px)}}
+  #v105-lock.near{color:#3390ec;transform:scale(1.14)}
+  #sheet-attach .attachgrid .circle svg{width:28px;height:28px}
+  `;
+  document.head.appendChild(st);
+
+  /* header pills + SVG icons (reference exact) */
+  function header(){
+    const head=document.querySelector('#screen-conv .convhead');
+    if(!head||head.dataset.v105) return; head.dataset.v105='1';
+    const btns=Array.from(head.querySelectorAll('button.iconbtn'));
+    const back=btns[0];
+    if(back){ back.classList.add('v105-back'); back.innerHTML=BACK; back.setAttribute('aria-label','Back'); }
+    const ava=document.getElementById('conv-ava');
+    const nameBox=ava?ava.nextElementSibling:null;
+    if(ava&&nameBox){
+      const pill=document.createElement('div'); pill.className='v105-pill';
+      head.insertBefore(pill,ava); pill.appendChild(ava); pill.appendChild(nameBox);
+      pill.onclick=()=>{ if(window.__v98contactInfo) __v98contactInfo(); };
+    }
+    const actions=document.createElement('div'); actions.className='v105-actions';
+    btns.slice(1).forEach(b=>{
+      const t=(b.title||'')+' '+b.textContent;
+      if(/Video|📹/.test(t)){ b.innerHTML=VIDEO; b.setAttribute('aria-label','Video call'); actions.appendChild(b); }
+      else if(/Voice|📞/.test(t)){ b.innerHTML=PHONE; b.setAttribute('aria-label','Voice call'); actions.appendChild(b); }
+      else if(/⋮/.test(t)){ b.innerHTML=DOTS; b.setAttribute('aria-label','More'); actions.appendChild(b); }
+      else b.remove();
+    });
+    /* call + dots last, video first inside the pill */
+    head.appendChild(actions);
+  }
+  /* attach sheet camera: beautiful SVG instead of emoji */
+  function attachCam(){
+    document.querySelectorAll('#sheet-attach .attachgrid button').forEach(b=>{
+      if(/Camera/.test(b.textContent)&&!b.dataset.v105){
+        b.dataset.v105='1';
+        const c=b.querySelector('.circle'); if(c) c.innerHTML=CAM;
+      }
+    });
+  }
+  header(); attachCam();
+  new MutationObserver(()=>{ header(); attachCam(); })
+    .observe(document.getElementById('screen-conv')||document.body,{childList:true,subtree:true});
+
+  /* mic <-> send morph */
+  const inp=document.getElementById('msginput'), btn=document.getElementById('sendbtn');
+  window.__v105Morph=function(){
+    if(!inp||!btn) return;
+    const has=!!inp.value.trim();
+    if(btn.classList.contains('has-text')!==has||!btn.querySelector('svg')){
+      btn.classList.toggle('has-text',has);
+      btn.innerHTML=has?SEND:MIC;
+      btn.setAttribute('aria-label',has?'Send message':'Voice message — hold to record');
+    }
+  };
+  if(inp) inp.addEventListener('input',window.__v105Morph);
+  window.__v105Morph();
+
+  /* recording UI */
+  const rec=document.createElement('div'); rec.id='v105-rec';
+  rec.innerHTML='<span class="dot"></span><span class="time">0:00</span><div class="wave"></div>'
+    +'<span class="slide">‹ Slide to cancel</span>'
+    +'<button type="button" class="trash" aria-label="Delete voice message">'+TRASH+'</button>';
+  document.body.appendChild(rec);
+  const lock=document.createElement('div'); lock.id='v105-lock';
+  lock.innerHTML='<span class="chev">⌃</span>'+LOCK;
+  document.body.appendChild(lock);
+  const waveEl=rec.querySelector('.wave'), timeEl=rec.querySelector('.time');
+  const bars=[]; for(let i=0;i<26;i++){ const b=document.createElement('i'); b.style.height='5px'; waveEl.appendChild(b); bars.push(b); }
+
+  let holding=false, locked=false, startX=0, startY=0, startedAt=0, analyser=null, audioCtx=null, waveTimer=null, recTimer=null, suppressClick=false;
+  function setWave(level){
+    bars.shift(); const b=document.createElement('i');
+    b.style.height=Math.max(4,Math.min(28,4+level*30))+'px';
+    waveEl.appendChild(b); bars.push(b);
+  }
+  function showRec(on){
+    rec.classList.toggle('open',on);
+    lock.classList.toggle('open',on&&!locked);
+    rec.classList.toggle('locked',locked);
+    if(btn) btn.classList.toggle('recording',on&&!locked);
+    if(on){ timeEl.textContent='0:00'; bars.forEach(b=>b.style.height='5px'); }
+  }
+  async function startRec(){
+    if(voiceRecorder&&voiceRecorder.state==='recording') return true;
+    if(!configured||!me){ toast('Sign in first to send a voice message'); return false; }
+    if(!currentChatId){
+      await ensureFirebase(); await resolveHaroonUid();
+      if(HAROON_UID&&me.uid!==HAROON_UID) await openRealChat(HAROON_UID,'');
+      else { toast('Open a chat first'); return false; }
+    }
+    try{ voiceStream=await navigator.mediaDevices.getUserMedia({audio:CALL_AUDIO}); }
+    catch(e){ toast('Allow microphone to record'); return false; }
+    voiceChunks=[]; voiceCancelled=false;
+    const mime=['audio/mp4','audio/aac','audio/webm;codecs=opus','audio/webm']
+      .find(t=>window.MediaRecorder&&MediaRecorder.isTypeSupported&&MediaRecorder.isTypeSupported(t));
+    voiceRecorder=new MediaRecorder(voiceStream,mime?{mimeType:mime,audioBitsPerSecond:96000}:{audioBitsPerSecond:96000});
+    voiceRecorder.ondataavailable=e=>{ if(e.data.size) voiceChunks.push(e.data); };
+    voiceRecorder.onstop=async()=>{
+      clearInterval(recTimer); clearInterval(waveTimer);
+      if(audioCtx){ try{audioCtx.close();}catch(e){} audioCtx=null; analyser=null; }
+      locked=false; holding=false; showRec(false); window.__v105Morph();
+      if(voiceStream) voiceStream.getTracks().forEach(t=>t.stop());
+      if(voiceCancelled){ toast('Voice cancelled'); return; }
+      const blob=new Blob(voiceChunks,{type:voiceRecorder.mimeType||'audio/webm'});
+      if(blob.size<800){ toast('Hold the mic to record a voice message'); return; }
+      const ext=blob.type.includes('mp4')?'m4a':'webm';
+      const file=new File([blob],'voice-'+Date.now()+'.'+ext,{type:blob.type});
+      toast('Sending voice message…');
+      try{
+        const url=await uploadOrDataUri(file,'chatPhotos/'+currentChatId+'/'+me.uid+'/'+file.name);
+        await sendRealMessage('🎤 Voice message',url);
+      }catch(e){ toast('Voice not sent: '+(e.code||e.message||'storage')); }
+    };
+    voiceRecorder.start();
+    startedAt=Date.now(); showRec(true);
+    if(navigator.vibrate) navigator.vibrate(35);
+    recTimer=setInterval(()=>{
+      const s=(Date.now()-startedAt)/1000;
+      timeEl.textContent=fmtDur(s);
+      if(s>=60) stopRec(false);
+    },200);
+    try{
+      audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      const src=audioCtx.createMediaStreamSource(voiceStream);
+      analyser=audioCtx.createAnalyser(); analyser.fftSize=256; src.connect(analyser);
+      const data=new Uint8Array(analyser.frequencyBinCount);
+      waveTimer=setInterval(()=>{
+        analyser.getByteTimeDomainData(data);
+        let peak=0; for(let i=0;i<data.length;i++) peak=Math.max(peak,Math.abs(data[i]-128));
+        setWave(peak/128);
+      },90);
+    }catch(e){ waveTimer=setInterval(()=>setWave(.25+Math.random()*.5),120); }
+    return true;
+  }
+  function stopRec(cancel){
+    voiceCancelled=!!cancel;
+    if(voiceRecorder&&voiceRecorder.state==='recording') voiceRecorder.stop();
+    else { locked=false; holding=false; showRec(false); }
+  }
+  rec.querySelector('.trash').onclick=()=>stopRec(true);
+
+  if(btn){
+    btn.onclick=null; btn.removeAttribute('onclick');
+    btn.addEventListener('contextmenu',e=>e.preventDefault());
+    btn.addEventListener('pointerdown',async e=>{
+      if(inp&&inp.value.trim()) return; /* text: click sends */
+      e.preventDefault();
+      if(locked) return;
+      holding=true; startX=e.clientX; startY=e.clientY;
+      try{ btn.setPointerCapture(e.pointerId); }catch(err){}
+      const ok=await startRec();
+      if(!ok){ holding=false; return; }
+      if(!holding&&!locked) stopRec(true); /* released while mic was opening */
+    });
+    btn.addEventListener('pointermove',e=>{
+      if(!holding||locked) return;
+      const dx=e.clientX-startX, dy=e.clientY-startY;
+      lock.classList.toggle('near',dy<-45);
+      if(dx<-75){ holding=false; suppressClick=true; if(navigator.vibrate)navigator.vibrate(60); stopRec(true); }
+      else if(dy<-75){
+        locked=true; holding=false; suppressClick=true;
+        showRec(true); if(navigator.vibrate)navigator.vibrate(45);
+        toast('Recording locked — tap send when done');
+      }
+    });
+    const release=e=>{
+      if(locked) return;
+      if(!holding) return;
+      holding=false; suppressClick=true;
+      const dur=Date.now()-startedAt;
+      if(voiceRecorder&&voiceRecorder.state==='recording'){
+        if(dur<600){ stopRec(true); toast('Hold the mic to record a voice message'); }
+        else stopRec(false);
+      }
+    };
+    btn.addEventListener('pointerup',release);
+    btn.addEventListener('pointercancel',release);
+    btn.addEventListener('click',e=>{
+      if(suppressClick){ suppressClick=false; e.preventDefault(); return; }
+      if(locked){ stopRec(false); return; }
+      if(inp&&inp.value.trim()){ window.sendMsg(); window.__v105Morph(); }
+    });
+  }
+  window.__v105={version:105};
+})();
+
+/* v105b (owner reference 2): emoji panel exact — top category icons
+   clock/smile/cat/apple/ball/car/bulb + gear, Search pill, 9-column
+   large grid, "Emoji & People" section, bottom floating pill
+   Emoji/GIFs/Stickers + backspace circle. */
+(function v105b(){
+  const panel=document.getElementById('v104-panel'); if(!panel) return;
+  const S=(p)=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';
+  const ICONS=[
+    S('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'), /* clock recent */
+    S('<circle cx="12" cy="12" r="9"/><path d="M8.2 14.2c.9 1.3 2.2 2 3.8 2s2.9-.7 3.8-2"/><circle cx="9" cy="9.6" r="1" fill="currentColor" stroke="none"/><circle cx="15" cy="9.6" r="1" fill="currentColor" stroke="none"/>'), /* smile */
+    S('<circle cx="12" cy="13.5" r="6.5"/><path d="M7 9.5L5.8 4.8 10 7M17 9.5l1.2-4.7L14 7"/><circle cx="9.6" cy="13" r=".9" fill="currentColor" stroke="none"/><circle cx="14.4" cy="13" r=".9" fill="currentColor" stroke="none"/><path d="M11 16c.6.5 1.4.5 2 0M4.5 14.5h3M16.5 14.5h3"/>'), /* cat */
+    S('<path d="M12 7.5c1-2 3-3 5-2.7-.2 2-1.4 3.6-3.4 4.2M12 8c-1.2-1-3-1.4-4.6-.8C4.8 8.2 3.8 11.4 5 15c1 3.1 2.8 5.5 4.4 5.5 1 0 1.5-.4 2.6-.4s1.6.4 2.6.4c1.6 0 3.4-2.4 4.4-5.5 1.2-3.6.2-6.8-2.4-7.8C15 6.6 13.2 7 12 8z"/>'), /* apple */
+    S('<circle cx="12" cy="12" r="9"/><path d="M5 5.5c3.5 3 3.5 10 0 13M19 5.5c-3.5 3-3.5 10 0 13"/>'), /* ball */
+    S('<path d="M5 16l1.6-5.2A2 2 0 0 1 8.5 9.4h7a2 2 0 0 1 1.9 1.4L19 16M4 16h16v3.2h-2.4M4 19.2h2.4M7.5 19.2h9"/><circle cx="7.5" cy="19.4" r="1.7"/><circle cx="16.5" cy="19.4" r="1.7"/>'), /* car */
+    S('<path d="M9.5 18.5h5M10.5 21h3M12 3.5a6 6 0 0 1 3.6 10.8c-.7.6-1.1 1.3-1.1 2.2h-5c0-.9-.4-1.6-1.1-2.2A6 6 0 0 1 12 3.5z"/>'), /* bulb */
+    S('<path d="M12 3l2.2 5.3L20 9l-4.2 3.9 1.1 5.8L12 15.9l-4.9 2.8 1.1-5.8L4 9l5.8-.7z"/>'), /* symbols star */
+    S('<path d="M5.5 21V4M5.5 4.5c4-2 7 2 12 0v8c-5 2-8-2-12 0"/>'), /* flag */
+    S('<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19.5c.7-3 2.8-4.5 5.5-4.5s4.8 1.5 5.5 4.5M16 5.6a3.2 3.2 0 0 1 0 5.8M17.8 15.3c1.5.7 2.4 2 2.8 4.2"/>') /* people */
+  ];
+  const GEAR=S('<circle cx="12" cy="12" r="3.2"/><path d="M12 3.5v3M12 17.5v3M3.5 12h3M17.5 12h3M6 6l2.1 2.1M15.9 15.9L18 18M18 6l-2.1 2.1M8.1 15.9L6 18"/>');
+  const SEARCH=S('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/>');
+  const BACKSPACE=S('<path d="M9.5 5.5H20a1.5 1.5 0 0 1 1.5 1.5v10A1.5 1.5 0 0 1 20 18.5H9.5L3 12z"/><path d="M12.5 9.5l5 5M17.5 9.5l-5 5"/>');
+  const KEYBOARD=S('<rect x="3" y="6.5" width="18" height="11" rx="2"/><path d="M6.5 10h.1M10 10h.1M13.5 10h.1M17 10h.1M6.5 13.5h.1M17 13.5h.1M9.5 13.5h5"/>');
+  const EMOJI_BTN=document.querySelector('#composer .v105-emoji');
+  const EMOJI_SVG=EMOJI_BTN?EMOJI_BTN.innerHTML:'';
+  const st=document.createElement('style'); st.id='v105b-style';
+  st.textContent=`
+  #v104-panel{background:#fbfbf9 !important;border-radius:24px 24px 0 0 !important;height:min(58vh,540px) !important;box-shadow:0 -10px 40px rgba(60,90,50,.35) !important}
+  #v104-panel .grab{display:none !important}
+  #v104-cats{order:-3;display:flex !important;justify-content:flex-start !important;gap:2px;padding:10px 12px 4px !important;border:0 !important;background:transparent !important;overflow-x:auto;scrollbar-width:none}
+  #v104-cats::-webkit-scrollbar{display:none}
+  #v104-cats button{flex:none;width:44px;height:44px;padding:0 !important;color:#9aa3ab;opacity:1 !important;filter:none !important;display:flex;align-items:center;justify-content:center;border-radius:50%}
+  #v104-cats button svg{width:27px;height:27px}
+  #v104-cats button.on{background:transparent !important;color:#2b3a42}
+  #v104-cats .gear{margin-left:auto;color:#9aa3ab}
+  #v105-searchwrap{order:-2;margin:6px 14px 2px;background:#efefec;border-radius:999px;display:flex;align-items:center;gap:8px;padding:0 16px;color:#9aa3ab}
+  #v105-searchwrap svg{width:21px;height:21px;flex:none}
+  #v104-search{margin:0 !important;background:transparent !important;border-radius:999px !important;padding:12px 0 !important;font-size:16.5px !important;width:100% !important}
+  #v104-search::placeholder{color:#9aa3ab}
+  #v104-body{padding:2px 8px 86px !important}
+  #v104-body h4{font-size:15.5px !important;color:#7d8b93 !important;font-weight:600;margin:14px 8px 6px !important}
+  #v104-body .grid{grid-template-columns:repeat(9,1fr) !important}
+  #v104-body .grid button{font-size:33px !important;padding:6px 0 !important;border-radius:14px}
+  #v104-panel .tabs{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;background:rgba(255,255,255,.96);border-radius:999px;box-shadow:0 6px 24px rgba(0,0,0,.22);padding:5px !important;gap:2px !important;align-items:center}
+  #v104-panel .tabs button{font-size:16px !important;font-weight:600;color:#7d8b93 !important;padding:9px 20px !important;border-radius:999px}
+  #v104-panel .tabs button.on{background:#efefec !important;color:#16232b !important}
+  #v104-panel .tones{display:none !important}
+  #v105-backspace{position:absolute;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:5;width:52px;height:52px;border:0;border-radius:50%;background:rgba(255,255,255,.96);box-shadow:0 6px 24px rgba(0,0,0,.22);color:#7d8b93;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+  #v105-backspace svg{width:27px;height:27px}
+  #v105-backspace:active{transform:scale(.92);color:#16232b}
+  `;
+  document.head.appendChild(st);
+  /* reorder: cats top, search pill, body, floating tabs */
+  const cats=panel.querySelector('#v104-cats');
+  const search=panel.querySelector('#v104-search');
+  const body=panel.querySelector('#v104-body');
+  const tabs=panel.querySelector('.tabs');
+  if(cats) panel.insertBefore(cats,panel.firstChild);
+  if(search){
+    search.placeholder='Search';
+    const wrap=document.createElement('div'); wrap.id='v105-searchwrap';
+    wrap.innerHTML=SEARCH;
+    search.parentNode.insertBefore(wrap,search); wrap.appendChild(search);
+    if(cats) cats.after(wrap);
+  }
+  /* category icons in reference order: clock smile cat apple ball car bulb
+     (existing buttons: recent, smileys, people, animals, food, travel,
+      activities, objects, symbols, flags) */
+  if(cats){
+    const btns=Array.from(cats.querySelectorAll('button'));
+    const order=[0,1,3,4,6,5,7,8,9,2]; /* recent,smile,animals,food,activities,travel,objects,symbols,flags,people */
+    const iconFor={0:0,1:1,3:2,4:3,6:4,5:5,7:6,8:7,9:8,2:9};
+    order.forEach(i=>{ const b=btns[i]; if(!b)return; b.innerHTML=ICONS[iconFor[i]]; cats.appendChild(b); });
+    const gear=document.createElement('button'); gear.type='button'; gear.className='gear';
+    gear.innerHTML=GEAR; gear.title='Emoji settings';
+    gear.onclick=()=>toast('Skin tone: long-press an emoji in People');
+    cats.appendChild(gear);
+  }
+  /* bottom floating pill: Emoji GIFs Stickers */
+  if(tabs&&!tabs.querySelector('[data-tab="gifs"]')){
+    const g=document.createElement('button'); g.type='button'; g.dataset.tab='gifs'; g.textContent='GIFs';
+    g.onclick=()=>toast('GIFs come in the next update — Emoji and Stickers work now');
+    const stickers=tabs.querySelector('[data-tab="stickers"]');
+    tabs.insertBefore(g,stickers);
+  }
+  /* backspace circle */
+  const bs=document.createElement('button'); bs.type='button'; bs.id='v105-backspace';
+  bs.setAttribute('aria-label','Delete'); bs.innerHTML=BACKSPACE;
+  bs.onclick=()=>{
+    const inp=document.getElementById('msginput'); if(!inp||!inp.value) return;
+    const seg=(window.Intl&&Intl.Segmenter)?Array.from(new Intl.Segmenter().segment(inp.value)):null;
+    inp.value=seg?seg.slice(0,-1).map(s=>s.segment).join(''):inp.value.slice(0,-1);
+    if(window.composerInput)composerInput();
+  };
+  panel.appendChild(bs);
+  /* section labels like reference */
+  function relabel(){
+    if(!body) return;
+    body.querySelectorAll('h4').forEach(h=>{
+      if(h.textContent==='Recent') h.style.display='none';
+      if(h.textContent==='Smileys & Emotion') h.textContent='Emoji & People';
+      if(h.textContent==='People & Body') h.style.display='none';
+    });
+    /* cats stay visible on stickers tab too, like reference */
+    if(cats) cats.style.display='flex';
+  }
+  if(body) new MutationObserver(relabel).observe(body,{childList:true});
+  relabel();
+  /* composer emoji button -> keyboard icon while panel open */
+  new MutationObserver(()=>{
+    if(!EMOJI_BTN) return;
+    EMOJI_BTN.innerHTML=panel.classList.contains('open')?KEYBOARD:EMOJI_SVG;
+  }).observe(panel,{attributes:true,attributeFilter:['class']});
 })();
